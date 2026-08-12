@@ -45,11 +45,13 @@ O primeiro comando valida o contrato estático do workflow. Os demais executam o
 
 ## Ativação no GitHub
 
-Depois de associar e enviar este repositório a um remote GitHub:
+O repositório está associado a `https://github.com/ChicoFullStack/squad-chico`. O primeiro push da `main` executou os jobs `Fast quality gates` e `Full quality gates` com sucesso em 12 de agosto de 2026.
+
+Para concluir a ativação:
 
 1. Confirmar que o workflow `CI` executa com sucesso em uma pull request de teste.
 2. Proteger a branch `main` e exigir os checks `Fast quality gates` e `Full quality gates` antes de merge.
-3. Manter aprovação de pull request e branch atualizada conforme a política da equipe.
+3. Exigir branch atualizada, resolução de conversas e aprovação de pull request quando houver outro revisor disponível.
 4. Habilitar a política de actions presas a SHA completo, quando disponível na organização.
 
-O projeto local ainda não possui remote configurado. Portanto, o workflow e sua política estão prontos e testados localmente, mas a obrigatoriedade dos checks depende dessa ativação no GitHub.
+Para um projeto mantido por uma única pessoa, não exigir aprovação impossível do próprio autor; manter PR e checks obrigatórios continua oferecendo rastreabilidade e validação.

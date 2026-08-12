@@ -39,14 +39,15 @@ Entregar mudanças pequenas, verificáveis e reversíveis. Uma nova skill só de
 - Hidratação tardia protegida por teste E2E de condição de corrida.
 - Critério alcançado: carga inicial dentro de 225 KB raw e 75 KB gzip, sem regressão E2E.
 
-### 5. Integração contínua — implementação local concluída
+### 5. Integração contínua — ativação no GitHub em andamento
 
 - Perfil `fast` executado em pushes e pull requests; `full` exigido em pull requests e `main`.
 - Relatórios de falha do quality gate e Playwright preservados por sete dias.
 - Node e Python fixados; instalações reproduzíveis por lockfile e cache npm.
 - Skill `validate-ci-policy` protege permissões, triggers, pins, timeouts e artefatos.
 - Contratos, testes, build e E2E formam checks de CI sem segredos ou publicação.
-- Pendente externo: associar um remote GitHub, executar a primeira PR e tornar os dois checks obrigatórios na proteção de `main`.
+- Remote `ChicoFullStack/squad-chico` associado e primeiro push da `main` aprovado nos dois jobs em 12 de agosto de 2026.
+- Pendente externo: validar a primeira PR e tornar os dois checks obrigatórios na proteção de `main`.
 
 ### 6. Simulação segura do pipeline — concluído
 
