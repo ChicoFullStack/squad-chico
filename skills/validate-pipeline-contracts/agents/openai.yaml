@@ -1,0 +1,4 @@
+﻿interface:
+  display_name: "Pipeline Contract Validator"
+  short_description: "Valida contratos e grafos de pipelines Opensquad"
+  default_prompt: "Use $validate-pipeline-contracts para validar este pipeline Opensquad antes de executá-lo."
