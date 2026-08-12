@@ -13,6 +13,9 @@ coverage/
 # Test and browser artifacts
 playwright-report/
 test-results/
+squads/*/output/**/image-urls*.json
+squads/*/_memory/publication-ledger.json
+**/*.publication-ledger.json.lock
 
 # Python artifacts
 __pycache__/

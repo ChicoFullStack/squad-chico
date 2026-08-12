@@ -1,0 +1,7 @@
+interface:
+  display_name: "Evaluate Content Quality"
+  short_description: "Avalia conteudo social com regras deterministicas"
+  default_prompt: "Use $evaluate-content-quality para validar conteudo e imagens antes da publicacao."
+
+policy:
+  allow_implicit_invocation: true

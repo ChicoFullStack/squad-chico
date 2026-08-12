@@ -10,10 +10,18 @@ Every Opensquad skill consists of a `SKILL.md` file with YAML frontmatter and a 
 |-------|----------|-------------|
 | `name` | Yes | Skill identifier (lowercase, hyphenated) |
 | `description` | Yes | What the skill does and when to use it |
+| `metadata.opensquad` | Yes | Namespace for Opensquad runtime configuration |
+
+Fields inside `metadata.opensquad`:
+
+| Field | Required | Description |
+|-------|----------|-------------|
 | `type` | Yes | `mcp`, `script`, `hybrid`, or `prompt` |
 | `version` | Yes | Semver version string (e.g., `1.0.0`) |
 | `categories` | No | Classification tags array (e.g., `["social-media", "content"]`) |
 | `env` | No | Required environment variable names array |
+
+Legacy skills may still have these fields at the top level, but all new and updated skills use `metadata.opensquad` so the portable frontmatter remains compatible with standard skill validators.
 
 ### Type: mcp
 
@@ -73,18 +81,17 @@ The body contains instructions for agents. Recommended sections:
 ---
 name: canva-design
 description: Create and manage Canva designs. Use when users want to generate social media graphics, presentations, or any visual content via Canva.
-type: mcp
-version: 1.0.0
-categories:
-  - design
-  - social-media
-env:
-  - CANVA_API_KEY
-mcp:
-  server_name: canva
-  command: npx
-  args: ["-y", "@anthropic/canva-mcp-server"]
-  transport: stdio
+metadata:
+  opensquad:
+    type: mcp
+    version: 1.0.0
+    categories: [design, social-media]
+    env: [CANVA_API_KEY]
+    mcp:
+      server_name: canva
+      command: npx
+      args: ["-y", "@anthropic/canva-mcp-server"]
+      transport: stdio
 ---
 
 # Canva Design Skill
@@ -115,18 +122,16 @@ Use this skill when the user or squad pipeline needs to create visual content â€
 ---
 name: csv-analyzer
 description: Analyze CSV files and generate summary reports. Use when users need data analysis, column statistics, or trend detection from CSV/spreadsheet data.
-type: script
-version: 1.0.0
-categories:
-  - data
-  - analytics
-script:
-  path: scripts/analyze.py
-  runtime: python
-  dependencies:
-    - pandas
-    - matplotlib
-  invoke: python scripts/analyze.py --input {input_file} --output {output_dir}
+metadata:
+  opensquad:
+    type: script
+    version: 1.0.0
+    categories: [data, analytics]
+    script:
+      path: scripts/analyze.py
+      runtime: python
+      dependencies: [pandas, matplotlib]
+      invoke: python scripts/analyze.py --input {input_file} --output {output_dir}
 ---
 
 # CSV Analyzer Skill
@@ -156,11 +161,11 @@ Use this skill when the pipeline needs to analyze tabular data from CSV files â€
 ---
 name: professional-tone
 description: Write content in a professional corporate tone. Use when squad agents need to produce business communications, reports, or client-facing materials that require formal, polished language.
-type: prompt
-version: 1.0.0
-categories:
-  - writing
-  - tone
+metadata:
+  opensquad:
+    type: prompt
+    version: 1.0.0
+    categories: [writing, tone]
 ---
 
 # Professional Tone Skill
@@ -199,24 +204,22 @@ When writing in professional tone:
 ---
 name: social-publisher
 description: Draft social media content and publish via API. Use when squads need to create and post content to Instagram, Twitter/X, or LinkedIn with approval workflows.
-type: hybrid
-version: 1.0.0
-categories:
-  - social-media
-  - publishing
-env:
-  - SOCIAL_API_KEY
-mcp:
-  server_name: social-api
-  command: npx
-  args: ["-y", "@company/social-mcp"]
-  transport: stdio
-script:
-  path: scripts/format_post.py
-  runtime: python
-  dependencies:
-    - pillow
-  invoke: python scripts/format_post.py --platform {platform} --input {draft_file}
+metadata:
+  opensquad:
+    type: hybrid
+    version: 1.0.0
+    categories: [social-media, publishing]
+    env: [SOCIAL_API_KEY]
+    mcp:
+      server_name: social-api
+      command: npx
+      args: ["-y", "@company/social-mcp"]
+      transport: stdio
+    script:
+      path: scripts/format_post.py
+      runtime: python
+      dependencies: [pillow]
+      invoke: python scripts/format_post.py --platform {platform} --input {draft_file}
 ---
 
 # Social Media Publisher

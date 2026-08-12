@@ -11,12 +11,13 @@
 5. Testes unitários descobertos em `skills/*/scripts/tests/`.
 6. Typecheck do dashboard, quando existir.
 7. Testes unitários do dashboard, quando o script `test` existir.
+8. Testes offline do publisher, quando seu script `test` existir.
 
 ### full
 
 Inclui fast e acrescenta:
 
-1. `npm audit --audit-level=high` para o dashboard; este é o único gate que requer rede.
+1. `npm audit --audit-level=high` para cada pacote com lockfile; estes gates requerem rede.
 2. `npm ls --depth=0` para cada pacote relevante.
 3. Build de produção do dashboard.
 4. Orçamento do bundle gerado, quando o script `test:bundle` existir.

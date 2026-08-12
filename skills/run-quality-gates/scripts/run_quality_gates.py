@@ -172,21 +172,36 @@ def discover_gates(root: Path, profile: str) -> list[Gate]:
             )
         )
 
-    if profile == "full":
-        if (dashboard / "package-lock.json").exists():
-            gates.append(
-                Gate(
-                    "dashboard-dependency-audit",
-                    "security",
-                    [npm or "npm", "audit", "--audit-level=high"],
-                    dashboard,
-                )
+    publisher_scripts_dir = root / "skills" / "instagram-publisher" / "scripts"
+    publisher_scripts = package_scripts(publisher_scripts_dir)
+    if "test" in publisher_scripts:
+        gates.append(
+            Gate(
+                "instagram-publisher-tests",
+                "tests",
+                [npm or "npm", "test"],
+                publisher_scripts_dir,
             )
+        )
+
+    if profile == "full":
         package_dirs = [root, dashboard, root / "skills" / "instagram-publisher" / "scripts"]
         for package_dir in package_dirs:
             if not (package_dir / "package.json").exists():
                 continue
-            name = "dependencies-" + ("root" if package_dir == root else package_dir.name)
+            package_name = "root" if package_dir == root else (
+                "dashboard" if package_dir == dashboard else "publisher"
+            )
+            if (package_dir / "package-lock.json").exists():
+                gates.append(
+                    Gate(
+                        f"{package_name}-dependency-audit",
+                        "security",
+                        [npm or "npm", "audit", "--audit-level=high"],
+                        package_dir,
+                    )
+                )
+            name = f"dependencies-{package_name}"
             if npm:
                 gates.append(
                     Gate(name, "dependencies", [npm, "ls", "--depth=0"], package_dir)

@@ -55,8 +55,8 @@ Before starting execution:
       - If missing → ask user: "Skill '{skill}' is not installed. Install now? (y/n)"
       - If yes → read `_opensquad/core/skills.engine.md`, follow Operation 2 (Install)
       - If no → **ERROR**: stop pipeline
-   b. Read SKILL.md, parse frontmatter for type
-   c. If type: mcp, verify MCP is configured in `.claude/settings.local.json`
+   b. Read SKILL.md and resolve Opensquad metadata from `frontmatter.metadata.opensquad`. For backward compatibility only, fall back to legacy top-level `type`, `mcp`, `script`, `env`, `version`, and `categories` fields.
+   c. If the resolved type is `mcp`, verify MCP is configured in `.claude/settings.local.json`
       - If missing → **ERROR**: "Skill '{skill}' MCP not configured. Reinstall the skill."
    All skills must resolve successfully before the pipeline starts (fail fast).
 4. **Model tiers**: Individual steps declare their own `model_tier` in their frontmatter (`fast` or `powerful`), set by the Architect at squad creation time.
@@ -310,8 +310,23 @@ Apply this transformation consistently for every write in this step.
 - **Always include the file path** of any generated content the user needs to review. Example: "Review the content at `squads/{name}/output/{run_id}/v1/content.md` and let me know if it looks good."
 - Wait for user input before proceeding
 - Save the user's choice/response for the next step
+- **If the step declares `decision: approval`**:
+  1. Accept only an explicit approve or reject response. Ambiguous comments require clarification and do not advance the pipeline.
+  2. On rejection, do not create an approval output. Follow `on_reject` when declared; otherwise stop and ask which prior step should be corrected.
+  3. On approval, resolve the step's single transformed `inputFile`, calculate its SHA-256 with `sha256sum`, and write the transformed checkpoint `outputFile` using this exact YAML contract:
+     ```yaml
+     approval:
+       checkpoint: "{step id}"
+       decision: approved
+       subject_path: "{transformed inputFile}"
+       subject_sha256: "{64 lowercase hex characters}"
+       approved_at: "{ISO timestamp now}"
+     ```
+  4. Re-read the approval file and verify `decision: approved` and that `subject_sha256` still equals the current input SHA-256. If either differs, stop; never recreate approval silently.
+  5. Skip the generic response format below. Approval artifacts are immutable decisions bound to exact input bytes.
 - **If the step frontmatter contains `outputFile`**: after collecting the user's full response,
   apply the Output Path Transformation **Step 1 only** (run_id injection — skip Step 2, version folder) to the `outputFile` path, then write the response to the transformed path using the Write tool before moving to the next step. Checkpoint files are user input captures, not versioned output — Step 2 does not apply here, regardless of the general "every write" rule in the Output Path Transformation section above.
+  This generic format applies only when `decision: approval` is absent.
   Use this format:
   ```
   # Research Focus

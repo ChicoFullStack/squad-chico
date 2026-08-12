@@ -45,7 +45,9 @@ jobs:
         with:
           node-version: "22.22.0"
           cache: npm
-          cache-dependency-path: dashboard/package-lock.json
+          cache-dependency-path: |
+            dashboard/package-lock.json
+            skills/instagram-publisher/scripts/package-lock.json
 
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
@@ -59,6 +61,9 @@ jobs:
 
       - name: Install dashboard dependencies
         run: npm ci --prefix dashboard
+
+      - name: Install publisher dependencies
+        run: npm ci --prefix skills/instagram-publisher/scripts
 
       - name: Run fast quality gates
         run: |

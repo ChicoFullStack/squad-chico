@@ -13,7 +13,11 @@
 - [ ] Cada slide contém apenas a quantidade de texto necessária (fácil leitura rápida)?
 - [ ] Existe uma transição lógica e persuasiva entre os slides?
 - [ ] O último slide contém um CTA claro e aplicável?
+- [ ] Existe exatamente uma ação de CTA no último slide?
+- [ ] Cada slide possui texto alternativo descritivo entre 20 e 200 caracteres?
+- [ ] Tom e natureza estão declarados; conteúdo educativo possui fonte HTTPS?
 
 ## Avaliação Visual
 - [ ] As imagens geradas alinham-se perfeitamente à mensagem do slide?
 - [ ] Evitou o uso de imagens de banco de imagens genéricas ou felizes demais (focando no misterioso)?
+- [ ] Existe um JPEG 1080x1350, nomeado sequencialmente, para cada slide?

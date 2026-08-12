@@ -12,6 +12,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import yaml
+
 
 SCRIPT_DIR = Path(__file__).resolve().parents[1]
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
@@ -59,13 +61,24 @@ class SimulationTests(unittest.TestCase):
             self.assertEqual(report["summary"]["steps"], 9)
             self.assertEqual(report["summary"]["checkpoints"], 4)
             self.assertEqual(report["summary"]["handoffs"], 8)
-            self.assertEqual(report["summary"]["artifacts"], 6)
+            self.assertEqual(report["summary"]["artifacts"], 9)
             self.assertEqual(report["summary"]["invalid_receipts"], 0)
             self.assertTrue(all((output / path).stat().st_size for path in report["artifacts"].values()))
             publisher = next(step for step in report["steps"] if step["agent"] == "publisher")
             self.assertEqual(publisher["status"], "blocked_by_dry_run")
             self.assertIn("publication", publisher["blocked_actions"])
             self.assertTrue(all(value == 0 for value in report["effects"].values()))
+            approval_path = output / report["artifacts"][
+                "squads/esoteric-social-content/output/publication-approval.yaml"
+            ]
+            approval = yaml.safe_load(approval_path.read_text(encoding="utf-8"))["approval"]
+            subject_path = output / approval["subject_path"]
+            self.assertTrue(approval["synthetic"])
+            self.assertEqual(approval["subject_sha256"], hashlib.sha256(subject_path.read_bytes()).hexdigest())
+            quality_path = output / report["artifacts"][
+                "squads/esoteric-social-content/output/quality-report.json"
+            ]
+            self.assertTrue(json.loads(quality_path.read_text(encoding="utf-8"))["simulation"])
 
         self.assertEqual(tree_digest(squad_dir), before)
 

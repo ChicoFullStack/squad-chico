@@ -12,6 +12,7 @@
 8. Checkpoints do frontmatter e a lista `checkpoints` do pipeline precisam coincidir.
 9. `on_reject` aponta para uma etapa existente anterior à revisão.
 10. Etapas de agente devem declarar `outputFile`; a ausência é permitida apenas quando a etapa realiza deliberadamente um efeito externo ou gera arquivos dinâmicos, devendo ser revisada como warning.
+11. Efeitos externos usam `externalActions` com valores `network`, `publication` ou `script_execution`, permitindo bloqueio explícito no dry-run.
 
 ## Níveis
 

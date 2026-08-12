@@ -15,12 +15,13 @@ Durante a simulação são proibidos:
 ## Semântica
 
 - `run_id` é sempre `dry-run-0001` e os horários são uma sequência lógica iniciada em `2000-01-01T00:00:00Z`.
-- Checkpoints são autoaprovados com uma resposta sintética e recebem recibo próprio.
+- Checkpoints são autoaprovados com uma resposta sintética e recebem recibo próprio. Checkpoints `decision: approval` materializam um YAML vinculado ao SHA-256 do input simulado.
 - Etapas de agente são simuladas sem carregar a persona; o recibo registra `agent_dispatch: blocked`.
 - Cada transição entre etapas gera um handoff lógico com estados `delivering` e `working` no histórico.
 - Outputs de checkpoints recebem apenas o `run_id`. Outputs executáveis também recebem a versão `vN`, seguindo o grupo de saída do runner.
 - Entradas são resolvidas pela tabela de artefatos produzidos durante a própria simulação.
 - A publicação produz somente um recibo `blocked_by_dry_run`, sem ID, URL ou tentativa externa.
+- `externalActions` no frontmatter declara efeitos `script_execution`, `network` e `publication`; a detecção textual existe apenas como fallback para etapas legadas.
 
 ## Resultado mínimo
 

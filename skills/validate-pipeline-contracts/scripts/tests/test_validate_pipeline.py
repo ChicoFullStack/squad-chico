@@ -125,6 +125,24 @@ class PipelineValidatorTests(unittest.TestCase):
 
             self.assertNotIn("AGENT_TASK_MISSING", codes)
 
+    def test_rejects_unknown_external_action(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            steps, _ = self.create_base(root)
+            (root / "squads" / "demo" / "pipeline" / "pipeline.yaml").write_text(
+                "squad: demo\nsteps:\n  - work\n", encoding="utf-8"
+            )
+            (steps / "work.md").write_text(
+                "---\nexecution: inline\nagent: worker\nexternalActions: [telepathy]\n"
+                "outputFile: squads/demo/output/content.md\n---\n",
+                encoding="utf-8",
+            )
+
+            report = PipelineValidator(root).validate()
+            codes = {issue["code"] for issue in report["issues"]}
+
+            self.assertIn("STEP_EXTERNAL_ACTION_UNSUPPORTED", codes)
+
     def test_validates_checkpoint_and_review_references(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -149,6 +167,53 @@ class PipelineValidatorTests(unittest.TestCase):
             self.assertIn("CHECKPOINT_DECLARATION_MISMATCH", codes)
             self.assertIn("CHECKPOINT_NOT_LISTED", codes)
             self.assertIn("REVIEW_TARGET_UNKNOWN", codes)
+
+    def test_requires_complete_approval_checkpoint_contract(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            steps, _ = self.create_base(root)
+            (root / "squads" / "demo" / "pipeline" / "pipeline.yaml").write_text(
+                "squad: demo\ncheckpoints:\n  - approve\nsteps:\n  - approve\n",
+                encoding="utf-8",
+            )
+            (steps / "approve.md").write_text(
+                "---\ntype: checkpoint\ndecision: approval\n---\n",
+                encoding="utf-8",
+            )
+
+            report = PipelineValidator(root).validate()
+            codes = {issue["code"] for issue in report["issues"]}
+
+            self.assertIn("APPROVAL_CONTRACT_INCOMPLETE", codes)
+
+    def test_publisher_requires_approval_and_quality_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            steps, agents = self.create_base(root)
+            party = root / "squads" / "demo" / "squad-party.csv"
+            party.write_text(
+                party.read_text(encoding="utf-8")
+                + "publisher,Publisher,Publisher,./agents/publisher.agent.md\n",
+                encoding="utf-8",
+            )
+            (agents / "publisher.agent.md").write_text(
+                "---\nid: publisher\nname: Publisher\nexecution: inline\nskills: []\n---\n",
+                encoding="utf-8",
+            )
+            (root / "squads" / "demo" / "pipeline" / "pipeline.yaml").write_text(
+                "squad: demo\nsteps:\n  - publish\n",
+                encoding="utf-8",
+            )
+            (steps / "publish.md").write_text(
+                "---\nexecution: inline\nagent: publisher\noutputFile: squads/demo/output/result.md\n---\n",
+                encoding="utf-8",
+            )
+
+            report = PipelineValidator(root).validate()
+            codes = {issue["code"] for issue in report["issues"]}
+
+            self.assertIn("PUBLICATION_APPROVAL_MISSING", codes)
+            self.assertIn("PUBLICATION_EVIDENCE_MISSING", codes)
 
     def test_cli_json_and_gate(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

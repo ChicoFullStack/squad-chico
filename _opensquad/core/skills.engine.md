@@ -25,9 +25,12 @@ No binding files, no registry lookups — just check for the directory.
 Each skill is defined by a single `SKILL.md` file in its directory. The file uses YAML frontmatter
 for metadata and a Markdown body for agent instructions.
 
-Frontmatter fields:
+Canonical frontmatter fields:
 - `name` (string, required): Display name
 - `description` (string, required): What the skill does
+- `metadata.opensquad` (object, required for Opensquad integrations): Runtime configuration isolated from the portable skill schema.
+
+Fields under `metadata.opensquad`:
 - `type` (enum, required): mcp | script | hybrid | prompt
 - `version` (string, required): Semver version
 - `mcp` (object, for type mcp/hybrid):
@@ -43,6 +46,8 @@ Frontmatter fields:
   - `dependencies`: Array of npm/pip packages to install
 - `env` (array): List of required environment variable names
 - `categories` (array): Classification tags (e.g., scraping, design, analytics)
+
+When parsing, set `opensquad_config = frontmatter.metadata.opensquad`. If it is absent, fall back to the legacy top-level runtime fields for existing installed skills. All references to `type`, `mcp`, `script`, `env`, `version`, and `categories` below mean fields from this resolved config. New and updated skills MUST use the canonical nested form.
 
 Body: Markdown instructions injected into agent context at runtime.
 
@@ -258,7 +263,7 @@ before the pipeline begins (fail fast).
       - If "Skip and stop pipeline" → **ERROR**: stop pipeline with message:
         "Pipeline cannot run without required skill '{skill}'."
 
-   b. **Read and parse SKILL.md**: Parse the YAML frontmatter to get type, mcp config, etc.
+   b. **Read and parse SKILL.md**: Parse YAML frontmatter and resolve `metadata.opensquad`, with legacy top-level fallback, to get type and integration config.
 
    c. **Verify MCP configuration** (if `type: mcp` or `type: hybrid`):
       - Read `.claude/settings.local.json`

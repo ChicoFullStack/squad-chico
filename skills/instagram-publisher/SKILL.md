@@ -1,118 +1,87 @@
 ---
 name: instagram-publisher
-description: >
-  Publishes Instagram carousel posts from local images.
-  Spins up a local server and uses localtunnel to temporarily host images publicly, creates Instagram
-  media containers via the Graph API, and publishes the carousel.
-  Supports 2-10 images per post and retrieves the real post permalink.
-description_pt-BR: >
-  Publica carrosséis do Instagram a partir de imagens locais.
-  Inicia um servidor local e usa localtunnel para hospedar imagens temporariamente,
-  cria containers de mídia via Graph API e publica o carrossel.
-  Suporta de 2 a 10 imagens por post e obtém o permalink real.
-description_es: >
-  Publica carruseles de Instagram a partir de imágenes locales.
-  Inicia un servidor local y usa localtunnel para hospedar imágenes, crea
-  contenedores de medios vía Graph API y publica el carrusel.
-  Soporta de 2 a 10 imágenes por post y obtiene el permalink real.
-type: script
-version: "1.0.0"
-script:
-  path: scripts/publish.js
-  runtime: node
-  invoke: "node --env-file=.env {skill_path}/scripts/publish.js --images \"{images}\" --caption \"{caption}\""
-env:
-  - INSTAGRAM_ACCESS_TOKEN
-  - INSTAGRAM_USER_ID
-categories: [social-media, publishing, instagram]
+description: Safely preview and publish approved Instagram carousels through the Graph API. Validates deterministic quality, reviewer approval, content-bound final approval, public image URLs, explicit confirmation, and a local idempotency ledger before any network call. Use only after content and images are final; use preview mode to inspect readiness without credentials, network, containers, or publication.
+metadata:
+  opensquad:
+    type: script
+    version: "2.0.0"
+    script:
+      path: scripts/publish.js
+      runtime: node
+      invoke: "node {skill_path}/scripts/publish.js --content \"{content}\" --images \"{images}\" --quality-report \"{quality_report}\" --review \"{review}\" --approval \"{approval}\""
+    env:
+      - INSTAGRAM_ACCESS_TOKEN
+      - INSTAGRAM_USER_ID
+      - INSTAGRAM_GRAPH_VERSION
 ---
 
 # Instagram Publisher
 
-## When to use
+Tratar publicação como operação irreversível. O modo padrão é um preview offline e não lê credenciais.
 
-Use the Instagram Publisher when you need to publish carousel posts directly to an Instagram Business account. This skill handles the full workflow: starting a local tunnel, creating Instagram media containers via the Graph API, and publishing the carousel. It supports 2-10 JPEG images per post.
+## Pré-requisitos
 
+- Node `22.22.0` e `npm ci` em `skills/instagram-publisher/scripts`.
+- Relatório `evaluate-content-quality` com `scope: publication` e `passed: true`.
+- Revisão `Aprovado` vinculada ao `quality_fingerprint` atual.
+- Aprovação final vinculada ao SHA-256 da revisão.
+- De duas a dez imagens JPEG locais e o mesmo número de URLs HTTPS públicas.
 
-## Instructions
+A API da Meta busca a mídia por URL pública. Hospedar as imagens é uma etapa externa separada; esta skill não abre túnel local nem faz upload implícito.
 
-### Workflow
+## Gerar preview seguro
 
-1. List JPEG files in `squads/{squad}/output/images/` sorted by name.
-   If no files found: stop and ask the user to add images before continuing.
-2. Present the image list to the user with AskUserQuestion to confirm order.
-3. Extract the caption from the content draft:
-   - Use the hook slide text + CTA slide text
-   - Max 2200 characters (Instagram limit)
-4. Run the publish script:
-   ```
-   node --env-file=.env squads/{squad}/tools/publish.js \
-     --images "<comma-separated-ordered-paths>" \
-     --caption "<caption>"
-   ```
-   Add `--dry-run` to test the full flow without actually publishing.
-5. On success: save the post URL and post ID to the step output file.
-6. On failure: display the error and ask the user how to proceed.
+Preparar um arquivo JSON temporário com as URLs, sem registrá-lo no Git:
 
-### Constraints
-
-- Images: JPEG only, 2-10 per carousel
-- Caption: max 2200 characters
-- Requires Instagram Business account (not Personal or Creator)
-- Rate limit: 25 API-published posts per 24 hours
-
-### Setup (first-time)
-
-Copy `.env.example` to `.env` and fill in the two required variables:
-
-```
-INSTAGRAM_ACCESS_TOKEN=
-INSTAGRAM_USER_ID=
+```json
+{"urls":["https://.../slide_01.jpg","https://.../slide_02.jpg"]}
 ```
 
-#### INSTAGRAM_ACCESS_TOKEN
+Executar sem `.env`:
 
-Pré-requisito: conta Instagram Business conectada a uma Página do Facebook, e um app criado em [developers.facebook.com](https://developers.facebook.com/) (tipo: **Empresa**).
+```powershell
+node skills/instagram-publisher/scripts/publish.js `
+  --content <instagram-content.md> `
+  --images "<slide_01.jpg>,<slide_02.jpg>" `
+  --quality-report <quality-report.json> `
+  --review <review-report.md> `
+  --approval <publication-approval.yaml> `
+  --image-urls-file <urls.json> `
+  --result <publication-preview.json>
+```
 
-**Para obter um token de longa duração (válido 60 dias):**
+Sem URLs, o preview continua offline mas retorna `preview_only` e não gera confirmação. Com URLs válidas, retorna `ready_for_confirmation` e um `confirmation_token` vinculado ao conteúdo, imagens e URLs exatos.
 
-1. Acesse seu app → **Graph API Explorer**
-2. No dropdown do topo, selecione seu app
-3. Clique em **"Gerar token de acesso"**
-4. Ative as permissões:
-   - `instagram_content_publish`
-   - `instagram_basic`
-   - `pages_read_engagement`
-5. Clique em **"Gerar token de acesso"** e autorize — você receberá um token de curta duração (1h)
-6. Converta para longa duração (60 dias) com este GET:
-   ```
-   https://graph.facebook.com/oauth/access_token
-     ?grant_type=fb_exchange_token
-     &client_id={APP_ID}
-     &client_secret={APP_SECRET}
-     &fb_exchange_token={TOKEN_CURTO}
-   ```
-   _(APP_ID e APP_SECRET: seu app → Configurações → Básico)_
-7. Copie o `access_token` da resposta e cole em `.env`
+## Publicar
 
-> O token expira em 60 dias. Repita o processo para renovar.
+Apresentar ao usuário o preview, a ordem das imagens, o tamanho da legenda e a chave de idempotência. Somente após confirmação explícita, repetir o comando com:
 
-#### INSTAGRAM_USER_ID
+```powershell
+node --env-file=.env skills/instagram-publisher/scripts/publish.js <argumentos-do-preview> `
+  --publish `
+  --confirm <confirmation_token> `
+  --ledger <publication-ledger.json> `
+  --result <publication-result.json>
+```
 
-1. No Graph API Explorer (com o token acima), faça GET em:
-   ```
-   /me/accounts
-   ```
-2. Localize sua **Página do Facebook** na resposta e anote o `id`
-3. Faça GET em:
-   ```
-   /{page-id}?fields=instagram_business_account
-   ```
-4. Copie o `id` dentro de `instagram_business_account` — esse é o seu User ID
+Definir `INSTAGRAM_GRAPH_VERSION` conscientemente após conferir a versão suportada pela documentação da Meta; não há versão silenciosa padrão.
 
-## Available operations
+## Estados de segurança
 
-- **Publish Carousel** -- Upload images and publish a carousel post to Instagram
-- **Dry Run** -- Test the full publishing flow without actually posting (use `--dry-run` flag)
-- **Image Upload** -- Upload local JPEG images to imgBB (requires API key)
-- **Status Check** -- Monitor media container processing status before publishing
+- `duplicate_blocked`: a chave já foi publicada; retornar o recibo anterior sem rede.
+- `uncertain`: houve falha após registrar a intenção; não repetir automaticamente.
+- `LEDGER_LOCKED`: outra tentativa está ativa; não executar em paralelo.
+- `*_MISMATCH`: conteúdo, imagens, revisão ou aprovação mudaram; refazer avaliação e aprovação.
+
+O ledger e o resultado podem conter IDs técnicos e permalink, mas nunca tokens, URLs assinadas ou corpos brutos de erro da API.
+
+Usar um único ledger persistente por conta/ambiente. O ledger protege apenas publicações realizadas por este fluxo; postagens externas ou um ledger removido exigem reconciliação manual no Instagram antes de tentar novamente.
+
+`--dry-run` foi removido porque criava containers remotos. Preview é o único modo seguro sem publicação.
+
+## Validar
+
+```powershell
+npm test --prefix skills/instagram-publisher/scripts
+npm audit --prefix skills/instagram-publisher/scripts --audit-level=high
+```

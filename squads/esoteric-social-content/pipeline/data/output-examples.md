@@ -6,7 +6,9 @@
 **Slide 2**: Você pede ao universo, mas age com escassez. A vibração do medo cancela a vibração do desejo.
 **Slide 3**: O segredo não é apenas pensar positivo. É sentir que já é seu. 
 **Slide 4**: Solte a necessidade de controlar o 'como'. O universo conhece caminhos que a sua mente ignora.
-**Slide 5 (CTA)**: Salve esse post para ler toda vez que a ansiedade bater. Comente 'EU RECEBO' se você confia.
+**Slide 5 (CTA)**: Salve esse post para ler toda vez que a ansiedade bater.
+
+Cada slide também deve declarar uma descrição alternativa da composição visual. Classifique este exemplo como `natureza: reflexao`, escolha um `tom_de_voz` permitido e use `fontes: []`.
 
 ## Exemplo 2: Roteiro para Short/Reel (15s)
 

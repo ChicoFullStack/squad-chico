@@ -47,6 +47,7 @@ class QualityGateTests(unittest.TestCase):
             tsc_name = "tsc.cmd" if sys.platform == "win32" else "tsc"
             (dashboard_bin / tsc_name).write_text("", encoding="utf-8")
             (root / "package.json").write_text("{}", encoding="utf-8")
+            (root / "package-lock.json").write_text("{}", encoding="utf-8")
             (root / "dashboard" / "package.json").write_text(
                 json.dumps(
                     {
@@ -60,6 +61,13 @@ class QualityGateTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (root / "dashboard" / "package-lock.json").write_text("{}", encoding="utf-8")
+            publisher = root / "skills" / "instagram-publisher" / "scripts"
+            publisher.mkdir(parents=True)
+            (publisher / "package.json").write_text(
+                json.dumps({"scripts": {"test": "node --test"}}),
+                encoding="utf-8",
+            )
+            (publisher / "package-lock.json").write_text("{}", encoding="utf-8")
 
             fast = {gate.name for gate in discover_gates(root, "fast")}
             full = {gate.name for gate in discover_gates(root, "full")}
@@ -70,13 +78,17 @@ class QualityGateTests(unittest.TestCase):
             self.assertIn("ci-policy", fast)
             self.assertIn("dashboard-typecheck", fast)
             self.assertIn("dashboard-unit-tests", fast)
+            self.assertIn("instagram-publisher-tests", fast)
             self.assertNotIn("dashboard-e2e", fast)
             self.assertNotIn("dashboard-build", fast)
             self.assertIn("dashboard-build", full)
             self.assertIn("dashboard-e2e", full)
             self.assertIn("dashboard-bundle-budget", full)
             self.assertIn("dashboard-dependency-audit", full)
+            self.assertIn("root-dependency-audit", full)
+            self.assertIn("publisher-dependency-audit", full)
             self.assertIn("dependencies-root", full)
+            self.assertIn("dependencies-publisher", full)
 
     def test_discovers_one_simulation_gate_per_squad(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

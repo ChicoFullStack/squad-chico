@@ -93,7 +93,7 @@ Refer to `references/skill-format.md` for the exact frontmatter schema per skill
 ```
 skill-name/
 ├── SKILL.md (required)
-│   ├── YAML frontmatter (name, description, type, version required)
+│   ├── YAML frontmatter (name, description and metadata.opensquad required)
 │   └── Markdown instructions
 └── Bundled Resources (optional)
     ├── scripts/    - Executable code for deterministic/repetitive tasks

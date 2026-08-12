@@ -420,8 +420,13 @@ class OpensquadDoctor:
 
         outputs: dict[str, int] = {}
         for index, (_, _, meta) in enumerate(steps):
-            output = meta.get("outputFile")
-            if isinstance(output, str):
+            raw_output = meta.get("outputFile")
+            output_files = [raw_output] if isinstance(raw_output, str) else (
+                [item for item in raw_output if isinstance(item, str)]
+                if isinstance(raw_output, list)
+                else []
+            )
+            for output in output_files:
                 outputs[output.replace("\\", "/")] = index
 
         for index, (step_name, step_path, meta) in enumerate(steps):
@@ -455,29 +460,33 @@ class OpensquadDoctor:
                     f"{step_name}: assignee={meta.get('assignee')}",
                     "Migrar a etapa para agent e execution suportados.",
                 )
-            input_file = meta.get("inputFile")
-            if not isinstance(input_file, str):
-                continue
-            normalized = input_file.replace("\\", "/")
-            producer = outputs.get(normalized)
-            if producer is None and "/output/" in normalized:
-                self.add(
-                    "PIPELINE_INPUT_WITHOUT_PRODUCER",
-                    "high",
-                    "pipeline",
-                    "Entrada de output não possui produtor declarado",
-                    f"{step_name}: {input_file}",
-                    "Declarar um outputFile anterior ou tornar a entrada um checkpoint explícito.",
-                )
-            elif producer is not None and producer > index:
-                self.add(
-                    "PIPELINE_INPUT_PRODUCED_LATER",
-                    "critical",
-                    "pipeline",
-                    "Uma etapa consome um arquivo produzido apenas mais tarde",
-                    f"{step_name} consome {input_file}; produtor está na posição {producer + 1}",
-                    "Reordenar o checkpoint/produtor antes do consumidor.",
-                )
+            raw_input = meta.get("inputFile")
+            input_files = [raw_input] if isinstance(raw_input, str) else (
+                [item for item in raw_input if isinstance(item, str)]
+                if isinstance(raw_input, list)
+                else []
+            )
+            for input_file in input_files:
+                normalized = input_file.replace("\\", "/")
+                producer = outputs.get(normalized)
+                if producer is None and "/output/" in normalized:
+                    self.add(
+                        "PIPELINE_INPUT_WITHOUT_PRODUCER",
+                        "high",
+                        "pipeline",
+                        "Entrada de output não possui produtor declarado",
+                        f"{step_name}: {input_file}",
+                        "Declarar um outputFile anterior ou tornar a entrada um checkpoint explícito.",
+                    )
+                elif producer is not None and producer > index:
+                    self.add(
+                        "PIPELINE_INPUT_PRODUCED_LATER",
+                        "critical",
+                        "pipeline",
+                        "Uma etapa consome um arquivo produzido apenas mais tarde",
+                        f"{step_name} consome {input_file}; produtor está na posição {producer + 1}",
+                        "Reordenar o checkpoint/produtor antes do consumidor.",
+                    )
 
     def check_state(self, squad_dir: Path) -> None:
         state_path = squad_dir / "state.json"

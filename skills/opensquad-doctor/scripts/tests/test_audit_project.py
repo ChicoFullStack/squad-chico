@@ -168,6 +168,32 @@ class OpensquadDoctorTests(unittest.TestCase):
             self.assertIn("1 arquivos .bak", finding["title"])
             self.assertNotIn("copied.bak", finding["evidence"])
 
+    def test_accepts_multiple_declared_outputs_as_input_producers(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_project(root)
+            pipeline = root / "squads" / "demo" / "pipeline"
+            (pipeline / "pipeline.yaml").write_text(
+                "squad: demo\nsteps:\n  - produce\n  - consume\n",
+                encoding="utf-8",
+            )
+            (pipeline / "steps" / "produce.md").write_text(
+                "---\nexecution: inline\nagent: worker\noutputFile:\n"
+                "  - squads/demo/output/quality.json\n"
+                "  - squads/demo/output/review.md\n---\n",
+                encoding="utf-8",
+            )
+            (pipeline / "steps" / "consume.md").write_text(
+                "---\nexecution: inline\nagent: worker\n"
+                "inputFile: squads/demo/output/review.md\n---\n",
+                encoding="utf-8",
+            )
+
+            report = OpensquadDoctor(root).audit()
+            ids = {finding["id"] for finding in report["findings"]}
+
+            self.assertNotIn("PIPELINE_INPUT_WITHOUT_PRODUCER", ids)
+
 
 if __name__ == "__main__":
     unittest.main()

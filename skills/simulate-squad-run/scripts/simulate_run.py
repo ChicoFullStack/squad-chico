@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import shutil
@@ -28,8 +29,9 @@ SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 EXTERNAL_ACTION_PATTERNS = (
     ("script_execution", re.compile(r"generate_images\.py|\b(?:python|node|bash|pwsh)\s+[^\n`]+", re.IGNORECASE)),
     ("publication", re.compile(r"instagram-publisher|public(?:ar|a[cç][aã]o)|postar\s+no\s+instagram", re.IGNORECASE)),
-    ("network", re.compile(r"https?://|\b(?:curl|wget)\b|\bapi\b", re.IGNORECASE)),
+    ("network", re.compile(r"\b(?:curl|wget|web_search|web_fetch)\b|\bfetch\s*\(|graph\s+api", re.IGNORECASE)),
 )
+ALLOWED_EXTERNAL_ACTIONS = {item[0] for item in EXTERNAL_ACTION_PATTERNS}
 
 
 class SimulationError(RuntimeError):
@@ -176,6 +178,15 @@ def principal(step: Step) -> str:
 def detect_blocked_actions(step: Step) -> list[dict[str, str]]:
     if step.metadata.get("type") == "checkpoint":
         return []
+    declared = values(step.metadata.get("externalActions"))
+    unknown = sorted(set(declared) - ALLOWED_EXTERNAL_ACTIONS)
+    if unknown:
+        raise SimulationError(f"Unknown externalActions in {step.name}: {unknown!r}")
+    if declared:
+        return [
+            {"action": action, "step": step.name, "status": "blocked_by_dry_run"}
+            for action in declared
+        ]
     found: list[dict[str, str]] = []
     for action, pattern in EXTERNAL_ACTION_PATTERNS:
         if pattern.search(step.body) or (action == "publication" and step.metadata.get("agent") == "publisher"):
@@ -190,6 +201,18 @@ def detect_blocked_actions(step: Step) -> list[dict[str, str]]:
 
 
 def synthetic_artifact(step: Step, canonical: str, status: str) -> str:
+    if canonical.lower().endswith(".json"):
+        return json.dumps(
+            {
+                "canonical_output": canonical,
+                "simulation": True,
+                "source_step": step.name,
+                "status": status,
+            },
+            ensure_ascii=False,
+            indent=2,
+            sort_keys=True,
+        ) + "\n"
     return (
         "---\n"
         "simulation: true\n"
@@ -198,6 +221,19 @@ def synthetic_artifact(step: Step, canonical: str, status: str) -> str:
         f"status: {status}\n"
         "---\n\n"
         "Synthetic dry-run artifact. No agent, script, network, credential, or publication was used.\n"
+    )
+
+
+def synthetic_approval(step: Step, canonical: str, subject_path: str, subject_bytes: bytes) -> str:
+    subject_hash = hashlib.sha256(subject_bytes).hexdigest()
+    return (
+        "approval:\n"
+        f"  checkpoint: {step.name}\n"
+        "  decision: approved\n"
+        f"  subject_path: {subject_path}\n"
+        f"  subject_sha256: {subject_hash}\n"
+        "  synthetic: true\n"
+        f"  output: {canonical}\n"
     )
 
 
@@ -285,7 +321,15 @@ def simulate(root: Path, squad: str | None, output_root: Path) -> dict[str, Any]
                 simulated = PurePosixPath("artifacts") / RUN_ID / relative.parent / f"v{step_group_versions[group]}" / relative.name
             destination = output_root / Path(*simulated.parts)
             destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_text(synthetic_artifact(step, raw, status), encoding="utf-8")
+            if is_checkpoint and step.metadata.get("decision") == "approval" and input_paths:
+                subject_relative = artifacts[input_paths[0]]
+                subject = output_root / subject_relative
+                destination.write_text(
+                    synthetic_approval(step, raw, subject_relative, subject.read_bytes()),
+                    encoding="utf-8",
+                )
+            else:
+                destination.write_text(synthetic_artifact(step, raw, status), encoding="utf-8")
             artifacts[raw] = simulated.as_posix()
             output_paths.append(simulated.as_posix())
 

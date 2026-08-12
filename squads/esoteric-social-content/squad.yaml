@@ -12,6 +12,7 @@ skills:
   - web_search
   - web_fetch
   - image-creator
+  - evaluate-content-quality
   - instagram-publisher
 data:
   - pipeline/data/research-brief.md

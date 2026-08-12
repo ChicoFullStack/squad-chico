@@ -51,18 +51,20 @@ Entregar mudanças pequenas, verificáveis e reversíveis. Uma nova skill só de
 ### 6. Simulação segura do pipeline — concluído
 
 - Skill `simulate-squad-run` baseada em um contrato explícito de dry-run.
-- Nove passos, oito handoffs, quatro checkpoints, estados e seis outputs simulados em área temporária.
+- Nove passos, oito handoffs, quatro checkpoints, estados e nove outputs atuais simulados em área temporária.
 - Agentes, subprocessos, rede, credenciais e publicação bloqueados por construção, com recibos auditáveis.
 - Simulação integrada aos perfis `fast` e `full`, uma vez para cada squad descoberto.
 - Critério alcançado: pipeline completo e artefatos verificados sem Instagram nem credenciais.
 
-### 7. Qualidade de conteúdo e publicação
+### 7. Qualidade de conteúdo e publicação — concluído
 
-- Criar avaliações determinísticas para estrutura, tom, fontes, acessibilidade e dimensões.
-- Tornar aprovações e revisão dependências explícitas da publicação por meio de artefatos de decisão.
-- Adicionar idempotência, preview e confirmação explícita à publicação.
-- Registrar resultado técnico da publicação sem armazenar tokens.
-- Critério: conteúdo reprovado não alcança publicação; reexecução não cria postagem duplicada.
+- Skill `evaluate-content-quality` valida estrutura, tom declarado, anti-patterns, fontes, acessibilidade e JPEGs 1080x1350.
+- Fingerprint compartilhado entre Python e Node vincula conteúdo e imagens à revisão e às aprovações por SHA-256.
+- Checkpoints de texto e publicação geram decisões imutáveis; o validador rejeita publisher sem aprovação, qualidade e revisão.
+- Publisher v2 usa preview offline por padrão, confirmação exata, URLs públicas verificadas, lock e ledger idempotente.
+- `localtunnel` e sua árvore vulnerável foram removidos; o pacote do publisher possui zero vulnerabilidades conhecidas de alta severidade.
+- Recibos técnicos nunca armazenam tokens, URLs assinadas ou corpos brutos da API.
+- Critério alcançado: conteúdo reprovado é bloqueado; duplicatas e tentativas incertas não são republicadas automaticamente.
 
 ### 8. Observabilidade e operação
 
@@ -74,7 +76,6 @@ Entregar mudanças pequenas, verificáveis e reversíveis. Uma nova skill só de
 ## Ordem de execução
 
 1. Ativar branch protection e checks obrigatórios quando o remote GitHub existir.
-2. Avaliações de conteúdo e proteção da publicação.
-3. Observabilidade e runbooks.
+2. Observabilidade e runbooks.
 
 Cada fase termina com o perfil `full` verde e um commit próprio.

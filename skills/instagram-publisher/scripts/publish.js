@@ -1,165 +1,236 @@
 #!/usr/bin/env node
-// Instagram Carousel Publisher
-// Usage: node --env-file=.env publish.js --images "slide1.jpg,slide2.jpg" --caption "..." [--dry-run]
-
-import { resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import express from 'express';
-import localtunnel from 'localtunnel';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import {
+  PublisherError,
+  acquireLedgerLock,
+  buildPreview,
+  parseArgs,
+  readLedger,
+  updateLedger,
+  validatePublicationContracts,
+  writeJsonAtomic,
+} from './publisher-core.js';
 
-// ── Argument parsing ──────────────────────────────────────────
-
-export function parseArgs(argv) {
-  const args = { images: [], caption: '', dryRun: false };
-  for (let i = 2; i < argv.length; i++) {
-    if (argv[i] === '--images') {
-      if (i + 1 < argv.length) args.images = argv[++i].split(',').map(s => s.trim());
-    }
-    else if (argv[i] === '--caption') {
-      if (i + 1 < argv.length) args.caption = argv[++i];
-    }
-    else if (argv[i] === '--dry-run') args.dryRun = true;
+function graphBase(version) {
+  if (!/^v\d+\.\d+$/.test(version ?? '')) {
+    throw new PublisherError('GRAPH_VERSION_REQUIRED', 'Set INSTAGRAM_GRAPH_VERSION explicitly, for example vXX.X, after checking Meta documentation.');
   }
-  return args;
+  return `https://graph.facebook.com/${version}`;
 }
 
-// ── Instagram Graph API ───────────────────────────────────────
-
-const IG_BASE = 'https://graph.facebook.com/v21.0';
-
-export async function createChildContainer(userId, imageUrl, accessToken) {
-  const params = new URLSearchParams({
-    image_url: imageUrl,
-    is_carousel_item: 'true',
-    access_token: accessToken,
-  });
-  const res = await fetch(`${IG_BASE}/${userId}/media?${params.toString()}`, { method: 'POST' });
-  if (!res.ok) throw new Error(`createChildContainer failed [${res.status}]: ${await res.text()}`);
-  return (await res.json()).id;
+async function graphRequest(url, operation, options = {}) {
+  const response = await fetch(url, options);
+  if (!response.ok) throw new PublisherError('GRAPH_API_ERROR', `Instagram Graph API ${operation} failed with HTTP ${response.status}.`);
+  return response.json();
 }
 
-export async function getContainerStatus(containerId, accessToken) {
-  const params = new URLSearchParams({ fields: 'status_code', access_token: accessToken });
-  const res = await fetch(`${IG_BASE}/${containerId}?${params.toString()}`);
-  if (!res.ok) throw new Error(`getContainerStatus failed [${res.status}]: ${await res.text()}`);
-  return (await res.json()).status_code;
+export function isPrivateAddress(address) {
+  if (address === '::1' || address === '::' || /^(?:fc|fd|fe[89ab])/i.test(address)) return true;
+  const mapped = address.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i)?.[1];
+  const ipv4 = mapped || (isIP(address) === 4 ? address : null);
+  if (!ipv4) return false;
+  const [a, b] = ipv4.split('.').map(Number);
+  return a === 10
+    || a === 127
+    || a === 0
+    || a >= 224
+    || (a === 100 && b >= 64 && b <= 127)
+    || (a === 169 && b === 254)
+    || (a === 172 && b >= 16 && b <= 31)
+    || (a === 192 && (b === 0 || b === 168))
+    || (a === 198 && (b === 18 || b === 19));
 }
 
-export async function pollUntilFinished(containerId, accessToken, timeoutMs = 60000, intervalMs = 3000) {
+export async function assertPublicUrl(rawUrl) {
+  const url = new URL(rawUrl);
+  if (url.protocol !== 'https:' || url.username || url.password) {
+    throw new PublisherError('PUBLIC_URL_UNSAFE', 'Image URLs must use HTTPS without embedded credentials.');
+  }
+  const hostname = url.hostname.toLowerCase();
+  if (hostname === 'localhost' || hostname.endsWith('.local')) {
+    throw new PublisherError('PUBLIC_URL_UNSAFE', 'Image URL points to a local hostname.');
+  }
+  let addresses;
+  try {
+    addresses = await lookup(hostname, { all: true });
+  } catch {
+    throw new PublisherError('PUBLIC_URL_UNREACHABLE', 'Image URL hostname could not be resolved.');
+  }
+  if (!addresses.length || addresses.some(item => isPrivateAddress(item.address))) {
+    throw new PublisherError('PUBLIC_URL_UNSAFE', 'Image URL resolves to a non-public address.');
+  }
+  return url;
+}
+
+async function fetchPublicImage(rawUrl, maxRedirects = 3) {
+  let url = await assertPublicUrl(rawUrl);
+  for (let redirects = 0; redirects <= maxRedirects; redirects += 1) {
+    const response = await fetch(url, { redirect: 'manual' });
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      if (!location || redirects === maxRedirects) throw new PublisherError('PUBLIC_IMAGE_REDIRECT', 'Public image redirect could not be validated.');
+      url = await assertPublicUrl(new URL(location, url).toString());
+      continue;
+    }
+    if (!response.ok) throw new PublisherError('PUBLIC_IMAGE_FETCH_FAILED', `Public image fetch failed with HTTP ${response.status}.`);
+    return Buffer.from(await response.arrayBuffer());
+  }
+  throw new PublisherError('PUBLIC_IMAGE_REDIRECT', 'Too many public image redirects.');
+}
+
+async function verifyPublicImages(contract) {
+  for (let index = 0; index < contract.imageUrls.length; index += 1) {
+    const remote = await fetchPublicImage(contract.imageUrls[index]);
+    const local = createHash('sha256').update(readFileSync(contract.imagePaths[index])).digest('hex');
+    const remoteHash = createHash('sha256').update(remote).digest('hex');
+    if (remoteHash !== local) throw new PublisherError('PUBLIC_IMAGE_HASH_MISMATCH', `Public image ${index + 1} differs from the approved local JPEG.`);
+  }
+}
+
+async function createChild(base, userId, imageUrl, token) {
+  const params = new URLSearchParams({ image_url: imageUrl, is_carousel_item: 'true', access_token: token });
+  return (await graphRequest(`${base}/${userId}/media?${params}`, 'create child container', { method: 'POST' })).id;
+}
+
+async function status(base, containerId, token) {
+  const params = new URLSearchParams({ fields: 'status_code', access_token: token });
+  return (await graphRequest(`${base}/${containerId}?${params}`, 'read container status')).status_code;
+}
+
+async function waitUntilFinished(base, containerId, token, timeoutMs = 60000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const status = await getContainerStatus(containerId, accessToken);
-    if (status === 'FINISHED') return;
-    if (status === 'ERROR') throw new Error(`Container ${containerId} entered ERROR state`);
-    await new Promise(r => setTimeout(r, intervalMs));
+    const current = await status(base, containerId, token);
+    if (current === 'FINISHED') return;
+    if (current === 'ERROR' || current === 'EXPIRED') throw new PublisherError('CONTAINER_FAILED', `Instagram container entered ${current}.`);
+    await new Promise(resolve => setTimeout(resolve, 3000));
   }
-  throw new Error(`Container ${containerId} timed out after ${timeoutMs}ms`);
+  throw new PublisherError('CONTAINER_TIMEOUT', 'Instagram container processing timed out.');
 }
 
-export async function createCarouselContainer(userId, childIds, caption, accessToken) {
+async function publishCarousel(contract, credentials, progress) {
+  const base = graphBase(credentials.version);
+  const childIds = await Promise.all(contract.imageUrls.map(url => createChild(base, credentials.userId, url, credentials.token)));
+  progress({ child_container_ids: childIds });
+  await Promise.all(childIds.map(id => waitUntilFinished(base, id, credentials.token)));
   const params = new URLSearchParams({
     media_type: 'CAROUSEL',
     children: childIds.join(','),
-    caption,
-    access_token: accessToken,
+    caption: contract.caption,
+    access_token: credentials.token,
   });
-  const res = await fetch(`${IG_BASE}/${userId}/media?${params.toString()}`, { method: 'POST' });
-  if (!res.ok) throw new Error(`createCarouselContainer failed [${res.status}]: ${await res.text()}`);
-  return (await res.json()).id;
-}
-
-export async function publishMedia(userId, containerId, accessToken) {
-  const params = new URLSearchParams({ creation_id: containerId, access_token: accessToken });
-  const res = await fetch(`${IG_BASE}/${userId}/media_publish?${params.toString()}`, { method: 'POST' });
-  if (!res.ok) throw new Error(`publishMedia failed [${res.status}]: ${await res.text()}`);
-  return (await res.json()).id;
-}
-
-export async function getPermalink(mediaId, accessToken) {
-  const params = new URLSearchParams({ fields: 'permalink', access_token: accessToken });
-  const res = await fetch(`${IG_BASE}/${mediaId}?${params.toString()}`);
-  if (!res.ok) return null; // non-fatal
-  const json = await res.json();
-  return json.permalink ?? null;
-}
-
-// ── Main ──────────────────────────────────────────────────────
-
-async function main() {
-  const { images, caption, dryRun } = parseArgs(process.argv);
-
-  if (!images.length) throw new Error('--images is required (e.g. --images "slide1.jpg,slide2.jpg")');
-  if (!caption) throw new Error('--caption is required');
-  if (images.length < 2 || images.length > 10) {
-    throw new Error(`Instagram carousels require 2-10 images (got ${images.length})`);
+  const carouselId = (await graphRequest(`${base}/${credentials.userId}/media?${params}`, 'create carousel container', { method: 'POST' })).id;
+  progress({ child_container_ids: childIds, carousel_container_id: carouselId });
+  await waitUntilFinished(base, carouselId, credentials.token);
+  const publishParams = new URLSearchParams({ creation_id: carouselId, access_token: credentials.token });
+  const postId = (await graphRequest(`${base}/${credentials.userId}/media_publish?${publishParams}`, 'publish carousel', { method: 'POST' })).id;
+  progress({ child_container_ids: childIds, carousel_container_id: carouselId, post_id: postId });
+  const permalinkParams = new URLSearchParams({ fields: 'permalink', access_token: credentials.token });
+  let permalink = null;
+  try {
+    permalink = (await graphRequest(`${base}/${postId}?${permalinkParams}`, 'read permalink')).permalink ?? null;
+  } catch {
+    // A missing permalink does not make a successful publication uncertain.
   }
-  if (caption.length > 2200) {
-    throw new Error(`Caption exceeds Instagram 2200-character limit`);
+  return { postId, permalink, carouselId, childIds };
+}
+
+function emit(receipt, resultPath) {
+  if (resultPath) writeJsonAtomic(resultPath, receipt);
+  process.stdout.write(`${JSON.stringify(receipt, null, 2)}\n`);
+}
+
+export async function run(argv = process.argv, environment = process.env) {
+  const args = parseArgs(argv);
+  const contract = validatePublicationContracts(args);
+  const preview = buildPreview(contract);
+  if (!args.publish) {
+    emit(preview, args.result);
+    return preview;
   }
-
-  const { INSTAGRAM_ACCESS_TOKEN, INSTAGRAM_USER_ID } = process.env;
-  if (!INSTAGRAM_ACCESS_TOKEN) throw new Error('INSTAGRAM_ACCESS_TOKEN is not set in environment');
-  if (!INSTAGRAM_USER_ID) throw new Error('INSTAGRAM_USER_ID is not set in environment');
-
-  console.log(`🚀 Starting local server to host images...`);
-  const app = express();
-  
-  // Serve the directory of the first image
-  const firstImageDir = dirname(resolve(images[0]));
-  app.use(express.static(firstImageDir));
-  
-  const server = app.listen(0, async () => {
-    const port = server.address().port;
-    console.log(`   Local server listening on port ${port}`);
-    
-    let tunnel;
-    try {
-      console.log(`🔗 Creating localtunnel...`);
-      tunnel = await localtunnel({ port });
-      console.log(`   Tunnel URL: ${tunnel.url}`);
-      
-      const imageUrls = images.map(img => tunnel.url + '/' + basename(img));
-      imageUrls.forEach((url, i) => console.log(`   [${i+1}] ${url}`));
-
-      console.log('\n📦 Creating Instagram media containers...');
-      const childIds = await Promise.all(
-        imageUrls.map(url => createChildContainer(INSTAGRAM_USER_ID, url, INSTAGRAM_ACCESS_TOKEN))
-      );
-      console.log(`   Container IDs: ${childIds.join(', ')}`);
-
-      console.log('\n⏳ Waiting for containers to finish processing...');
-      await Promise.all(childIds.map(id => pollUntilFinished(id, INSTAGRAM_ACCESS_TOKEN)));
-      console.log('   All containers ready.');
-
-      console.log('\n🎠 Creating carousel container...');
-      const carouselId = await createCarouselContainer(
-        INSTAGRAM_USER_ID, childIds, caption, INSTAGRAM_ACCESS_TOKEN
-      );
-      await pollUntilFinished(carouselId, INSTAGRAM_ACCESS_TOKEN);
-      console.log(`   Carousel container ID: ${carouselId}`);
-
-      if (dryRun) {
-        console.log('\n✅ DRY RUN complete - skipping final publish call.');
-        console.log(`   Carousel container ready: ${carouselId}`);
-      } else {
-        console.log('\n🚀 Publishing to Instagram...');
-        const postId = await publishMedia(INSTAGRAM_USER_ID, carouselId, INSTAGRAM_ACCESS_TOKEN);
-        const permalink = await getPermalink(postId, INSTAGRAM_ACCESS_TOKEN);
-        console.log(`\n✅ Published successfully!`);
-        console.log(`   Post ID: ${postId}`);
-        if (permalink) console.log(`   URL: ${permalink}`);
-      }
-    } finally {
-      if (tunnel) tunnel.close();
-      server.close();
+  if (args.confirm !== contract.confirmationToken) {
+    throw new PublisherError('CONFIRMATION_REQUIRED', 'Run preview and pass its exact confirmation_token with --confirm.');
+  }
+  const ledgerPath = args.ledger || `${args.approval}.publication-ledger.json`;
+  const release = acquireLedgerLock(ledgerPath);
+  try {
+    const existing = readLedger(ledgerPath).entries[contract.idempotencyKey];
+    if (existing?.status === 'published') {
+      const duplicate = {
+        idempotency_key: contract.idempotencyKey,
+        mode: 'publish',
+        original_post_id: existing.post_id,
+        original_permalink: existing.permalink ?? null,
+        schema_version: '1.0',
+        status: 'duplicate_blocked',
+      };
+      emit(duplicate, args.result);
+      return duplicate;
     }
-  });
+    if (existing) throw new PublisherError('UNCERTAIN_PREVIOUS_ATTEMPT', 'A previous attempt is pending or uncertain; reconcile it manually before retrying.');
+
+    const credentials = {
+      token: environment.INSTAGRAM_ACCESS_TOKEN,
+      userId: environment.INSTAGRAM_USER_ID,
+      version: environment.INSTAGRAM_GRAPH_VERSION,
+    };
+    if (!credentials.token || !credentials.userId) throw new PublisherError('CREDENTIALS_REQUIRED', 'Instagram credentials are required only for confirmed publication.');
+    graphBase(credentials.version);
+    await verifyPublicImages(contract);
+
+    let progress = {
+      fingerprint: contract.fingerprint,
+      started_at: new Date().toISOString(),
+      status: 'pending',
+    };
+    updateLedger(ledgerPath, contract.idempotencyKey, progress);
+    try {
+      const result = await publishCarousel(contract, credentials, partial => {
+        progress = { ...progress, ...partial };
+        updateLedger(ledgerPath, contract.idempotencyKey, progress);
+      });
+      const entry = {
+        ...progress,
+        completed_at: new Date().toISOString(),
+        permalink: result.permalink,
+        post_id: result.postId,
+        status: 'published',
+      };
+      updateLedger(ledgerPath, contract.idempotencyKey, entry);
+      const receipt = {
+        graph_version: credentials.version,
+        idempotency_key: contract.idempotencyKey,
+        mode: 'publish',
+        permalink: result.permalink,
+        post_id: result.postId,
+        published_at: entry.completed_at,
+        schema_version: '1.0',
+        status: 'published',
+      };
+      emit(receipt, args.result);
+      return receipt;
+    } catch (error) {
+      updateLedger(ledgerPath, contract.idempotencyKey, {
+        ...progress,
+        status: 'uncertain',
+        updated_at: new Date().toISOString(),
+      });
+      throw error;
+    }
+  } finally {
+    release();
+  }
 }
 
 const isMain = process.argv[1] === fileURLToPath(import.meta.url);
 if (isMain) {
-  main().catch(err => {
-    console.error(`\n❌ ` + err.message);
-    process.exit(1);
+  run().catch(error => {
+    const code = error instanceof PublisherError ? error.code : 'PUBLISHER_FAILURE';
+    process.stderr.write(`${JSON.stringify({ code, status: 'error', message: error.message })}\n`);
+    process.exitCode = 2;
   });
 }

@@ -23,6 +23,7 @@ FRONTMATTER_RE = re.compile(r"^---\s*\r?\n(.*?)\r?\n---\s*(?:\r?\n|$)", re.DOTAL
 CONTEXT_RE = re.compile(r"^## Context Loading\s*$\r?\n(.*?)(?=^##\s|\Z)", re.DOTALL | re.MULTILINE)
 OUTPUT_PATH_RE = re.compile(r"squads/[A-Za-z0-9._-]+/output/[A-Za-z0-9._/{}/-]+")
 SUPPORTED_EXECUTIONS = {"inline", "subagent"}
+SUPPORTED_EXTERNAL_ACTIONS = {"network", "publication", "script_execution"}
 LEVEL_RANK = {"error": 2, "warning": 1}
 
 
@@ -189,8 +190,10 @@ class PipelineValidator:
         party = self.load_party(squad, party_path)
         steps = self.load_steps(squad_dir, step_names)
         self.validate_checkpoints(squad, pipeline, steps)
+        self.validate_checkpoint_decisions(squad, steps)
         self.validate_step_contracts(squad_dir, party, steps)
         self.validate_artifact_graph(squad, steps)
+        self.validate_publication_gates(squad, steps)
         self.validate_review_loops(squad, steps)
 
     def load_party(self, squad: str, party_path: Path) -> dict[str, dict[str, str]]:
@@ -282,6 +285,35 @@ class PipelineValidator:
                 "Adicionar à lista para manter o manifesto explícito.",
             )
 
+    def validate_checkpoint_decisions(self, squad: str, steps: list[Step]) -> None:
+        for step in steps:
+            decision = step.metadata.get("decision")
+            if decision is None:
+                continue
+            if step.metadata.get("type") != "checkpoint" or decision != "approval":
+                self.add(
+                    "CHECKPOINT_DECISION_UNSUPPORTED",
+                    "error",
+                    squad,
+                    step.name,
+                    "Decision contract is supported only for approval checkpoints.",
+                    f"type={step.metadata.get('type')!r}; decision={decision!r}",
+                    "Use type: checkpoint and decision: approval, or remove decision.",
+                )
+                continue
+            inputs = self.values(step.metadata.get("inputFile"))
+            outputs = self.values(step.metadata.get("outputFile"))
+            if len(inputs) != 1 or len(outputs) != 1 or step.metadata.get("on_reject") is None:
+                self.add(
+                    "APPROVAL_CONTRACT_INCOMPLETE",
+                    "error",
+                    squad,
+                    step.name,
+                    "Approval checkpoint must bind one input, produce one output, and declare on_reject.",
+                    f"inputs={inputs!r}; outputs={outputs!r}; on_reject={step.metadata.get('on_reject')!r}",
+                    "Declare one inputFile, one outputFile and a prior on_reject target.",
+                )
+
     def validate_step_contracts(
         self,
         squad_dir: Path,
@@ -291,6 +323,18 @@ class PipelineValidator:
         squad = squad_dir.name
         for step in steps:
             meta = step.metadata
+            external_actions = self.values(meta.get("externalActions"))
+            unsupported_actions = sorted(set(external_actions) - SUPPORTED_EXTERNAL_ACTIONS)
+            if unsupported_actions:
+                self.add(
+                    "STEP_EXTERNAL_ACTION_UNSUPPORTED",
+                    "error",
+                    squad,
+                    step.name,
+                    "Step declares unsupported external actions.",
+                    repr(unsupported_actions),
+                    f"Use only: {', '.join(sorted(SUPPORTED_EXTERNAL_ACTIONS))}.",
+                )
             if meta.get("type") == "checkpoint":
                 continue
             execution = meta.get("execution")
@@ -442,6 +486,48 @@ class PipelineValidator:
                         f"{path}; produtor={steps[producer].name}",
                         "Mover o produtor/checkpoint antes do consumidor.",
                     )
+
+    def validate_publication_gates(self, squad: str, steps: list[Step]) -> None:
+        approval_outputs = {
+            self.normalize_path(raw)
+            for step in steps
+            if step.metadata.get("type") == "checkpoint"
+            and step.metadata.get("decision") == "approval"
+            for raw in self.values(step.metadata.get("outputFile"))
+        }
+        for step in steps:
+            if step.metadata.get("agent") != "publisher":
+                continue
+            inputs = {
+                self.normalize_path(raw)
+                for raw in self.values(step.metadata.get("inputFile"))
+            }
+            if not inputs.intersection(approval_outputs):
+                self.add(
+                    "PUBLICATION_APPROVAL_MISSING",
+                    "error",
+                    squad,
+                    step.name,
+                    "Publisher does not consume an explicit approval artifact.",
+                    f"inputs={sorted(inputs)!r}; approval_outputs={sorted(approval_outputs)!r}",
+                    "Use an output from a prior decision: approval checkpoint as inputFile.",
+                )
+            context = set(self.context_outputs(step.body))
+            missing = [
+                suffix
+                for suffix in ("quality-report.json", "review-report.md")
+                if not any(path.endswith(suffix) for path in context)
+            ]
+            if missing:
+                self.add(
+                    "PUBLICATION_EVIDENCE_MISSING",
+                    "error",
+                    squad,
+                    step.name,
+                    "Publisher context omits quality or review evidence.",
+                    f"missing={missing!r}; context={sorted(context)!r}",
+                    "Load deterministic quality and editorial review artifacts in Context Loading.",
+                )
 
     def context_outputs(self, body: str) -> list[str]:
         match = CONTEXT_RE.search(body)

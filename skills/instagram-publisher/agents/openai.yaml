@@ -1,0 +1,7 @@
+interface:
+  display_name: "Instagram Publisher"
+  short_description: "Preview e publicação idempotente com aprovação"
+  default_prompt: "Use $instagram-publisher para gerar um preview offline e só publicar após minha confirmação explícita."
+
+policy:
+  allow_implicit_invocation: false

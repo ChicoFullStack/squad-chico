@@ -1,7 +1,9 @@
 ﻿---
 execution: inline
 agent: designer
-inputFile: squads/esoteric-social-content/output/instagram-content.md
+externalActions:
+  - script_execution
+inputFile: squads/esoteric-social-content/output/content-approval.yaml
 outputFile: squads/esoteric-social-content/output/visual-assets.md
 ---
 
@@ -11,6 +13,7 @@ outputFile: squads/esoteric-social-content/output/visual-assets.md
 
 Load these files before executing:
 - squads/esoteric-social-content/output/instagram-content.md — Roteiros do Instagram contendo os textos dos slides.
+- squads/esoteric-social-content/output/content-approval.yaml — Aprovação vinculada à versão atual dos textos.
 
 ## Instructions
 

@@ -5,7 +5,7 @@ title: "Revisora de Qualidade"
 icon: "🔍"
 squad: "esoteric-social-content"
 execution: "inline"
-skills: []
+skills: ["evaluate-content-quality"]
 tasks:
   - tasks/review-content.md
 ---
