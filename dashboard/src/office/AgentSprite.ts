@@ -13,6 +13,7 @@ const STATUS_COLORS: Record<AgentStatus, number> = {
   done: COLORS.statusDone,
   checkpoint: COLORS.statusCheckpoint,
   delivering: COLORS.statusWorking,
+  failed: COLORS.statusFailed,
 };
 
 // Status → display label
@@ -22,6 +23,7 @@ const STATUS_LABELS: Record<AgentStatus, string> = {
   done: 'done',
   checkpoint: 'checkpoint',
   delivering: 'delivering',
+  failed: 'failed',
 };
 
 export class AgentSprite {

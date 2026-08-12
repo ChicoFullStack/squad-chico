@@ -7,6 +7,7 @@ export const COLORS = {
   statusWorking: 0x60b0ff,
   statusDone: 0x70ff90,
   statusCheckpoint: 0xffcc33,
+  statusFailed: 0xff5f6d,
 
   // Name badge
   nameCardBg: 0x14141c,

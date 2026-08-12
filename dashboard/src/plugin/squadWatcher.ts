@@ -95,11 +95,24 @@ export function isValidState(data: unknown): data is SquadState {
   const step = d.step && typeof d.step === "object"
     ? d.step as Record<string, unknown>
     : undefined;
-  const validSquadStatuses = new Set(["idle", "running", "completed", "checkpoint"]);
-  const validAgentStatuses = new Set(["idle", "working", "delivering", "done", "checkpoint"]);
+  const validSquadStatuses = new Set(["idle", "running", "completed", "checkpoint", "failed", "aborted"]);
+  const validAgentStatuses = new Set(["idle", "working", "delivering", "done", "checkpoint", "failed"]);
+  const failure = d.failure && typeof d.failure === "object"
+    ? d.failure as Record<string, unknown>
+    : undefined;
+  const validFailure = d.failure === undefined || d.failure === null || (
+    failure !== undefined &&
+    typeof failure.stepId === "string" &&
+    (failure.agentId === null || typeof failure.agentId === "string") &&
+    typeof failure.causeCode === "string" &&
+    typeof failure.summary === "string" &&
+    typeof failure.recoveryAction === "string" &&
+    typeof failure.occurredAt === "string"
+  );
 
   return (
     typeof d.squad === "string" &&
+    (d.runId === undefined || typeof d.runId === "string") &&
     typeof d.status === "string" && validSquadStatuses.has(d.status) &&
     step !== undefined &&
     typeof step.current === "number" && Number.isInteger(step.current) && step.current >= 0 &&
@@ -121,6 +134,7 @@ export function isValidState(data: unknown): data is SquadState {
         typeof desk.row === "number" && Number.isFinite(desk.row)
       );
     }) &&
+    validFailure &&
     (d.startedAt === null || typeof d.startedAt === "string") &&
     typeof d.updatedAt === "string"
   );

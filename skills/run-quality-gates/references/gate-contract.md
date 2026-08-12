@@ -8,10 +8,11 @@
 2. `pipeline-contracts` com bloqueio em `error`.
 3. Uma simulação isolada `squad-simulation-{squad}` para cada pipeline descoberto.
 4. `ci-policy` sem violações do contrato de GitHub Actions.
-5. Testes unitários descobertos em `skills/*/scripts/tests/`.
-6. Typecheck do dashboard, quando existir.
-7. Testes unitários do dashboard, quando o script `test` existir.
-8. Testes offline do publisher, quando seu script `test` existir.
+5. `run-observability` audita schema, integridade e retenção de todos os runs sem apagar arquivos.
+6. Testes unitários descobertos em `skills/*/scripts/tests/`.
+7. Typecheck do dashboard, quando existir.
+8. Testes unitários do dashboard, quando o script `test` existir.
+9. Testes offline do publisher, quando seu script `test` existir.
 
 ### full
 

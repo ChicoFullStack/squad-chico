@@ -63,6 +63,21 @@ export function StatusBar() {
             {state.handoff.from} → {state.handoff.to}: {state.handoff.message}
           </span>
         )}
+        {state.failure && (
+          <span
+            style={{
+              flex: 1,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              color: "var(--accent-red)",
+              fontSize: 12,
+            }}
+            title={`${state.failure.causeCode}: ${state.failure.summary} Recuperação: ${state.failure.recoveryAction}`}
+          >
+            {state.failure.stepId} · {state.failure.causeCode}: {state.failure.summary}
+          </span>
+        )}
       </div>
       <ConnectionDot connected={isConnected} />
     </footer>

@@ -249,8 +249,31 @@ def simulate(root: Path, squad: str | None, output_root: Path) -> dict[str, Any]
     step_receipts: list[dict[str, Any]] = []
     handoffs: list[dict[str, Any]] = []
     state_history: list[dict[str, Any]] = []
+    event_history: list[dict[str, Any]] = []
     receipt_files: list[Path] = []
     group_versions: dict[str, int] = {}
+    def operational_event(name: str, step: Step | None = None, index: int | None = None) -> None:
+        previous_hash = event_history[-1]["event_sha256"] if event_history else None
+        is_checkpoint = bool(step and step.metadata.get("type") == "checkpoint")
+        record: dict[str, Any] = {
+            "agent_id": None if not step or is_checkpoint else str(step.metadata["agent"]),
+            "attempt": 1,
+            "event_name": name,
+            "previous_event_sha256": previous_hash,
+            "run_id": RUN_ID,
+            "schema_version": SCHEMA_VERSION,
+            "sequence": len(event_history) + 1,
+            "severity": "INFO",
+            "squad": squad,
+            "step_id": step.name if step else None,
+            "step_index": index,
+            "step_total": len(steps),
+            "timestamp": clock.next(),
+        }
+        unsigned = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        record["event_sha256"] = hashlib.sha256(unsigned.encode("utf-8")).hexdigest()
+        event_history.append(record)
+
     def state_event(event: str, index: int, label: str, active: str | None, handoff: dict[str, Any] | None) -> None:
         states = []
         for party_index, row in enumerate(party):
@@ -275,7 +298,9 @@ def simulate(root: Path, squad: str | None, output_root: Path) -> dict[str, Any]
             {
                 "agents": states,
                 "event": event,
+                "failure": None,
                 "handoff": handoff,
+                "runId": RUN_ID,
                 "startedAt": "2000-01-01T00:00:00Z" if event != "initialized" else None,
                 "status": "running" if event != "completed" else "completed",
                 "step": {"current": index, "label": label, "total": len(steps)},
@@ -283,10 +308,12 @@ def simulate(root: Path, squad: str | None, output_root: Path) -> dict[str, Any]
             }
         )
 
+    operational_event("run.started")
     state_event("initialized", 0, "", None, None)
     for index, step in enumerate(steps, start=1):
         is_checkpoint = step.metadata.get("type") == "checkpoint"
         agent = None if is_checkpoint else str(step.metadata["agent"])
+        operational_event("checkpoint.waiting" if is_checkpoint else "step.started", step, index)
         state_event("step_started", index, step.name, agent, handoffs[-1] if handoffs else None)
 
         input_paths = values(step.metadata.get("inputFile"))
@@ -355,6 +382,9 @@ def simulate(root: Path, squad: str | None, output_root: Path) -> dict[str, Any]
                 {"decision": "approved_for_simulation", "step": step.name, "synthetic": True},
             )
             receipt_files.append(checkpoint_path)
+            operational_event("checkpoint.resumed", step, index)
+        else:
+            operational_event("step.completed", step, index)
 
         if index < len(steps):
             next_step = steps[index]
@@ -369,11 +399,13 @@ def simulate(root: Path, squad: str | None, output_root: Path) -> dict[str, Any]
             handoff_path = output_root / "handoffs" / f"{index:02d}-{step.name}.json"
             write_json(handoff_path, handoff)
             receipt_files.append(handoff_path)
+            operational_event("handoff.completed", step, index)
             state_event("handoff_delivering", index, step.name, None, handoff)
             next_agent = None if next_step.metadata.get("type") == "checkpoint" else str(next_step.metadata["agent"])
             state_event("handoff_working", index + 1, next_step.name, next_agent, handoff)
 
     final_handoff = handoffs[-1] if handoffs else None
+    operational_event("run.completed")
     state_event("completed", len(steps), steps[-1].name, None, final_handoff)
     final_state = state_history[-1]
     final_state["agents"] = [{**agent, "status": "done"} for agent in final_state["agents"]]
@@ -386,9 +418,14 @@ def simulate(root: Path, squad: str | None, output_root: Path) -> dict[str, Any]
         "".join(json.dumps(item, ensure_ascii=False, sort_keys=True) + "\n" for item in state_history),
         encoding="utf-8",
     )
+    events_path = output_root / "events.jsonl"
+    events_path.write_text(
+        "".join(json.dumps(item, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n" for item in event_history),
+        encoding="utf-8",
+    )
     blocked_path = output_root / "blocked-actions.json"
     write_json(blocked_path, blocked_actions)
-    receipt_files.extend((history_path, blocked_path))
+    receipt_files.extend((history_path, events_path, blocked_path))
 
     missing = [path for path in artifacts.values() if not (output_root / path).is_file() or not (output_root / path).read_bytes()]
     invalid_receipts: list[str] = []
@@ -399,7 +436,8 @@ def simulate(root: Path, squad: str | None, output_root: Path) -> dict[str, Any]
                 raise ValueError("empty")
             if path.suffix == ".jsonl":
                 records = [json.loads(line) for line in content.splitlines()]
-                if len(records) != len(state_history):
+                expected = len(state_history) if path == history_path else len(event_history)
+                if len(records) != expected:
                     raise ValueError("state history count mismatch")
             else:
                 json.loads(content)
@@ -434,6 +472,7 @@ def simulate(root: Path, squad: str | None, output_root: Path) -> dict[str, Any]
             "artifacts": len(artifacts),
             "checkpoints": len(checkpoints),
             "handoffs": len(handoffs),
+            "events": len(event_history),
             "missing_artifacts": len(missing),
             "invalid_receipts": len(invalid_receipts),
             "steps": len(step_receipts),
@@ -453,6 +492,7 @@ def render_markdown(report: dict[str, Any], kept_at: str | None = None) -> str:
         f"- Steps: {summary['steps']}",
         f"- Checkpoints: {summary['checkpoints']}",
         f"- Handoffs: {summary['handoffs']}",
+        f"- Operational events: {summary['events']}",
         f"- Artifacts: {summary['artifacts']}",
         f"- Publications attempted: {report['effects']['publications']}",
     ]

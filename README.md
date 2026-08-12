@@ -78,6 +78,7 @@ python skills/run-quality-gates/scripts/run_quality_gates.py . --profile full
 ```
 
 O GitHub Actions executa esses perfis automaticamente. Consulte [Integração contínua](docs/continuous-integration.md) para gatilhos, segurança e diagnóstico.
+Para diagnosticar runs, métricas e recuperação segura, consulte [Operação e diagnóstico](docs/operations.md).
 
 ---
 
@@ -161,3 +162,4 @@ python skills/run-quality-gates/scripts/run_quality_gates.py . --profile full
 ```
 
 GitHub Actions runs these profiles automatically. See [Continuous integration](docs/continuous-integration.md) for triggers, security, and diagnostics.
+For run diagnostics, metrics, and safe recovery, see [Operation and diagnostics](docs/operations.md).

@@ -62,6 +62,7 @@ class SimulationTests(unittest.TestCase):
             self.assertEqual(report["summary"]["checkpoints"], 4)
             self.assertEqual(report["summary"]["handoffs"], 8)
             self.assertEqual(report["summary"]["artifacts"], 9)
+            self.assertEqual(report["summary"]["events"], 28)
             self.assertEqual(report["summary"]["invalid_receipts"], 0)
             self.assertTrue(all((output / path).stat().st_size for path in report["artifacts"].values()))
             publisher = next(step for step in report["steps"] if step["agent"] == "publisher")
@@ -79,6 +80,23 @@ class SimulationTests(unittest.TestCase):
                 "squads/esoteric-social-content/output/quality-report.json"
             ]
             self.assertTrue(json.loads(quality_path.read_text(encoding="utf-8"))["simulation"])
+            events = [json.loads(line) for line in (output / "events.jsonl").read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(events[0]["event_name"], "run.started")
+            self.assertEqual(events[-1]["event_name"], "run.completed")
+            self.assertEqual([event["sequence"] for event in events], list(range(1, 29)))
+            self.assertEqual(events[1]["previous_event_sha256"], events[0]["event_sha256"])
+            observer = PROJECT_ROOT / "skills" / "observe-squad-runs" / "scripts" / "observe_runs.py"
+            observed = subprocess.run(
+                [sys.executable, str(observer), "report", str(PROJECT_ROOT), "--events", str(output / "events.jsonl"), "--squad", "esoteric-social-content", "--format", "json", "--fail-on", "error"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            operational = json.loads(observed.stdout)
+            self.assertEqual(observed.returncode, 0, observed.stderr)
+            self.assertEqual(operational["health"], "healthy")
+            self.assertEqual(len(operational["runs"][0]["step_durations"]), 9)
+            self.assertEqual(operational["runs"][0]["summary"]["checkpoint_resumes"], 4)
 
         self.assertEqual(tree_digest(squad_dir), before)
 

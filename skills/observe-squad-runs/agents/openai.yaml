@@ -1,0 +1,4 @@
+interface:
+  display_name: "Observe Squad Runs"
+  short_description: "Diagnostique execuções e métricas do squad"
+  default_prompt: "Use $observe-squad-runs para diagnosticar as execuções recentes deste squad."

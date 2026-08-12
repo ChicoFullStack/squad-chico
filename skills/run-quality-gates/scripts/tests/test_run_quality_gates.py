@@ -30,16 +30,19 @@ class QualityGateTests(unittest.TestCase):
             contracts = root / "skills" / "validate-pipeline-contracts" / "scripts"
             simulator = root / "skills" / "simulate-squad-run" / "scripts"
             ci_policy = root / "skills" / "validate-ci-policy" / "scripts"
+            observer = root / "skills" / "observe-squad-runs" / "scripts"
             dashboard_bin = root / "dashboard" / "node_modules" / ".bin"
             doctor.mkdir(parents=True)
             contracts.mkdir(parents=True)
             simulator.mkdir(parents=True)
             ci_policy.mkdir(parents=True)
+            observer.mkdir(parents=True)
             dashboard_bin.mkdir(parents=True)
             (doctor / "audit_project.py").write_text("", encoding="utf-8")
             (contracts / "validate_pipeline.py").write_text("", encoding="utf-8")
             (simulator / "simulate_run.py").write_text("", encoding="utf-8")
             (ci_policy / "validate_ci.py").write_text("", encoding="utf-8")
+            (observer / "observe_runs.py").write_text("", encoding="utf-8")
             pipeline = root / "squads" / "demo" / "pipeline"
             pipeline.mkdir(parents=True)
             (pipeline / "pipeline.yaml").write_text("steps: []\n", encoding="utf-8")
@@ -76,6 +79,7 @@ class QualityGateTests(unittest.TestCase):
             self.assertIn("pipeline-contracts", fast)
             self.assertIn("squad-simulation-demo", fast)
             self.assertIn("ci-policy", fast)
+            self.assertIn("run-observability", fast)
             self.assertIn("dashboard-typecheck", fast)
             self.assertIn("dashboard-unit-tests", fast)
             self.assertIn("instagram-publisher-tests", fast)
@@ -195,6 +199,12 @@ class QualityGateTests(unittest.TestCase):
         self.assertIsNotNone(summary)
         self.assertIn("ISSUE_0", summary)
         self.assertIn("ISSUE_39", summary)
+
+    def test_structured_summary_finds_nested_run_issues(self) -> None:
+        payload = json.dumps({"runs": [{"issues": [{"code": "EVENT_HASH_INVALID", "severity": "error", "evidence": "events.jsonl:2"}]}]})
+        summary = summarize_structured_output(payload)
+        self.assertIsNotNone(summary)
+        self.assertIn("EVENT_HASH_INVALID", summary)
 
     def test_required_missing_tool_is_error_and_optional_is_skip(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

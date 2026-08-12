@@ -64,4 +64,17 @@ describe("state and path boundaries", () => {
     expect(isValidState({ ...validState, status: "unknown" })).toBe(false);
     expect(isValidState({ ...validState, agents: "invalid" })).toBe(false);
   });
+
+  it("accepts structured failures and rejects incomplete diagnoses", () => {
+    const failure = {
+      stepId: "write",
+      agentId: "writer",
+      causeCode: "OUTPUT_MISSING",
+      summary: "O artefato não foi criado.",
+      recoveryAction: "Verificar a entrada e iniciar um novo run.",
+      occurredAt: "2026-08-12T00:01:00-03:00",
+    };
+    expect(isValidState({ ...validState, runId: "2026-08-12-000000", status: "failed", failure })).toBe(true);
+    expect(isValidState({ ...validState, status: "failed", failure: { causeCode: "BROKEN" } })).toBe(false);
+  });
 });

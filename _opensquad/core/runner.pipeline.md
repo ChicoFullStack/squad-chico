@@ -76,6 +76,14 @@ Before starting execution:
      - If it does (sub-second collision), append `-2`, `-3`, etc. until the folder does not exist
    - Create the folder using Bash: `mkdir -p squads/{name}/output/{run_id}`
    - Store `run_id` in working memory for this run — it will be used for ALL output paths
+5c. **Initialize operational events**: Set `events_path` to `squads/{name}/output/{run_id}/events.jsonl`, then append `run.started`:
+   ```bash
+   python skills/observe-squad-runs/scripts/observe_runs.py emit \
+     --events "squads/{name}/output/{run_id}/events.jsonl" \
+     --run-id "{run_id}" --squad "{name}" --event run.started
+   ```
+   - If this command fails, stop before dispatching an agent. Never run without the operational log.
+   - Never write JSONL by hand, edit a prior event, load `.env`, or include user content and secrets in event fields.
 6. **Initialize state.json**: Create `squads/{name}/state.json` from scratch (see below). State writes are always mandatory.
    - **IMPORTANT**: You MUST write to `squads/{name}/state.json` before every step and after every handoff. This is non-negotiable. Never skip these writes.
    - Create `state.json` from scratch:
@@ -93,6 +101,7 @@ Before starting execution:
         ```json
         {
           "squad": "{squad code from squad.yaml}",
+          "runId": "{run_id}",
           "status": "idle",
           "step": { "current": 0, "total": {step count from c}, "label": "" },
           "agents": [
@@ -105,6 +114,7 @@ Before starting execution:
             }
           ],
           "handoff": null,
+          "failure": null,
           "startedAt": null,
           "updatedAt": "{ISO timestamp now}"
         }
@@ -227,12 +237,29 @@ Apply to every path that was transformed in Step 1:
 
 Apply this transformation consistently for every write in this step.
 
+### Operational Event Contract
+
+Use only `skills/observe-squad-runs/scripts/observe_runs.py emit` to append events to `events_path`. Every invocation includes `--events`, `--run-id`, `--squad`, `--event`, and the applicable `--step-id`, `--step-index`, `--step-total`, `--agent-id`, and `--attempt`.
+
+Required lifecycle:
+
+1. Before an executable step, append `step.started`.
+2. Before pausing at a checkpoint, append `checkpoint.waiting`; after explicit user input, append `checkpoint.resumed`.
+3. After output validation and veto enforcement succeed, append `step.completed`.
+4. Between steps, append `handoff.completed` after the delivering state is durable.
+5. Finish with exactly one of `run.completed`, `run.failed`, or `run.aborted`.
+
+For `validation.failed`, `veto.failed`, `step.failed`, `run.failed`, or `run.aborted`, always provide `--cause-code`, `--cause-summary`, and `--recovery-action`. Keep the cause observable and the recovery bounded; do not include secrets or automatically repeat uncertain external effects.
+
+Append `retry.scheduled` before a permitted retry, then increment `attempt` before the next `step.started`. If event emission fails, stop the pipeline: execution without a trustworthy diagnostic trail is not allowed.
+
 ### For each pipeline step:
 
-0. **Update dashboard** — MANDATORY. Write `squads/{name}/state.json` using the Write tool. Always write — it is never wrong to update the dashboard. Use this content:
+0. **Emit start event and update dashboard** — MANDATORY. Append `checkpoint.waiting` for a checkpoint or `step.started` for an executable step, then write `squads/{name}/state.json` using the Write tool. Always write — it is never wrong to update the dashboard. Use this content:
    ```json
    {
      "squad": "{squad code from squad.yaml}",
+     "runId": "{run_id}",
      "status": "running",
      "step": {
        "current": {1-based index of this step},
@@ -249,6 +276,7 @@ Apply this transformation consistently for every write in this step.
        }
      ],
      "handoff": {preserve existing handoff object, or null if this is the first step},
+     "failure": null,
      "startedAt": "{ISO timestamp — set on the first step only, then preserve from existing state.json on subsequent steps}",
      "updatedAt": "{ISO timestamp now}"
    }
@@ -309,6 +337,7 @@ Apply this transformation consistently for every write in this step.
 - If the checkpoint requires a choice (numbered list), present options as a numbered list
 - **Always include the file path** of any generated content the user needs to review. Example: "Review the content at `squads/{name}/output/{run_id}/v1/content.md` and let me know if it looks good."
 - Wait for user input before proceeding
+- After receiving explicit user input, append `checkpoint.resumed` before saving the response or approval.
 - Save the user's choice/response for the next step
 - **If the step declares `decision: approval`**:
   1. Accept only an explicit approve or reject response. Ambiguous comments require clarification and do not advance the pipeline.
@@ -352,7 +381,7 @@ Use the **stored transformed path** (after Output Path Transformation Steps 1 an
 **Rules:**
 - If ALL output files return `VALIDATION:PASS` → proceed to Veto Condition Enforcement.
 - If ANY output file returns `VALIDATION:FAIL`:
-  1. **Retry once**: re-execute the entire step with the same input and context.
+  1. Append `validation.failed` with the missing output contract. If the step has no uncertain external effect, append `retry.scheduled` and **retry once** with the same input and context; otherwise stop.
   2. After re-execution, run the validation again for all output files.
   3. If second attempt returns `VALIDATION:PASS` for all files → proceed normally.
   4. If second attempt still has ANY `VALIDATION:FAIL` → present to user:
@@ -378,11 +407,14 @@ After an agent completes a step (before moving to the next step):
    - Read the output that was just produced
    - Check each condition (e.g., "slides exceed 30 words", "no CTA", "missing sources")
 3. If ANY veto condition is triggered:
+   - Append `veto.failed` with a stable cause code and the targeted safe correction.
    - Inform user: "⚠️ {Agent Name}'s output triggered a veto: {condition}"
    - Ask the agent to fix the specific issue (re-execute with targeted correction)
    - Maximum 2 veto fix attempts per step
    - After 2 failed attempts, present to user for manual decision
 4. If no veto conditions triggered: proceed to next step
+
+After output validation and veto enforcement pass, append `step.completed` for executable steps. Checkpoints use `checkpoint.resumed` as their successful continuation signal and do not append `step.completed`.
 
 This creates an internal quality loop BEFORE the reviewer sees the content,
 catching obvious issues early and reducing review cycle waste.
@@ -415,6 +447,8 @@ After a step completes output and there IS a next step (MANDATORY):
      ```
    - `"updatedAt"`: now
 
+   After this state write succeeds, append `handoff.completed` with the completed step, its agent when applicable, and the current attempt.
+
 2. _(No delay — proceed immediately to working state)_
 
 2. **Write working state** — Write `squads/{name}/state.json` again with:
@@ -428,13 +462,14 @@ After a step completes output and there IS a next step (MANDATORY):
 For reference, the complete execution order for each pipeline step is:
 
 ```
-0. Dashboard update (state.json)
+0. Operational start event and dashboard update (state.json)
 1. Pre-Step Input Validation (bash gate)
 2. Read step file
 3. Check execution mode and execute (subagent / inline / checkpoint)
 4. Post-Step Output Validation (bash gate)
 5. Veto Condition Enforcement
-6. Dashboard Handoff (to next step)
+6. Successful completion event
+7. Dashboard Handoff and handoff event (to next step)
 ```
 
 Steps 1 and 4 are binary bash gates. If either fails, the pipeline does NOT advance — the user is consulted.
@@ -443,7 +478,8 @@ Steps 1 and 4 are binary bash gates. If either fails, the pipeline does NOT adva
 
 1. Save final output to `squads/{name}/output/{run_id}/{filename}.md`
    (The run folder was created during initialization — no separate date subfolder needed)
-1b. **Update dashboard** — MANDATORY. Write `squads/{name}/state.json` with:
+1b. **Close telemetry** — append `run.completed`, then execute the observability report for this run with `--fail-on error`. Do not declare completion if integrity validation fails.
+1c. **Update dashboard** — MANDATORY. Only after step 1b succeeds, write `squads/{name}/state.json` with:
     - `"status": "completed"`
     - All agents: `"status": "done"`
     - `"updatedAt"`: now
@@ -453,15 +489,16 @@ Steps 1 and 4 are binary bash gates. If either fails, the pipeline does NOT adva
 
 ### Post-Completion Cleanup
 
-After writing the final "completed" state to `squads/{name}/state.json`:
+After writing the final terminal state to `squads/{name}/state.json`:
 
 1. Add the `completedAt` field (or `failedAt` if status is `failed`) with the current ISO timestamp
 2. Copy `state.json` to the run output folder for permanent history:
    ```bash
    cp squads/{name}/state.json squads/{name}/output/{run_id}/state.json
    ```
-3. Wait 10 seconds (so the dashboard can display the completed state)
-4. Delete the working copy:
+3. Preserve `events.jsonl` with the run. Never copy it to memory files or edit it during cleanup.
+4. Wait 10 seconds (so the dashboard can display the terminal state)
+5. Delete the working copy:
    ```bash
    rm squads/{name}/state.json
    ```
@@ -532,9 +569,13 @@ This archives the run state for the `runs` command while keeping the squad root 
 
 ## Error Handling
 
-- If a subagent fails, retry once. If it fails again, inform the user and offer to skip the step or abort.
-- If a step file is missing, inform the user and suggest running `/opensquad edit {squad}` to fix.
-- If company.md is empty, stop and redirect to onboarding.
+- Before presenting or acting on any failure, append its structured failure event with step, agent, stable cause code, probable cause, and safe recovery action.
+- If a subagent fails, append `step.failed`. Retry once only when the step has no uncertain external effect, appending `retry.scheduled` first. If it fails again, abort or ask for a manual decision.
+- If input/output validation fails, append `validation.failed`. If a veto fires, append `veto.failed`. Record the failed contract, never generated content or credentials.
+- If a step file is missing, append `run.failed` with `STEP_FILE_MISSING`, inform the user, and suggest running `/opensquad edit {squad}` to fix.
+- If company.md is empty, append `run.failed` with `COMPANY_CONTEXT_MISSING`, stop, and redirect to onboarding.
+- On user-requested termination, append `run.aborted`; on any other terminal failure, append `run.failed`. Update `state.json` to `failed` or `aborted`, set `failedAt`, populate `failure` with `stepId`, `agentId`, `causeCode`, `summary`, `recoveryAction`, and `occurredAt`, then archive the state in the run folder.
+- Run the observability report with `--run-id {run_id} --fail-on error` before suggesting recovery. Follow `skills/observe-squad-runs/references/recovery-playbook.md`.
 - Never continue past a checkpoint without user input.
 
 ## Pipeline State
@@ -546,5 +587,6 @@ Track pipeline state in memory during execution:
 - User choices at checkpoints
 - Review cycle count
 - Start time
+- Events path and current attempt
 
-This state does NOT persist to disk — it exists only during the current run.
+This orchestration state exists in working memory; durable operational facts live in `state.json`, run artifacts, and the append-only `events.jsonl`.

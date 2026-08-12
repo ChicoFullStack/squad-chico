@@ -5,6 +5,8 @@ const STATUS_COLORS: Record<SquadStatus | "inactive", string> = {
   running: "var(--accent-cyan)",
   completed: "var(--accent-green)",
   checkpoint: "var(--accent-amber)",
+  failed: "var(--accent-red)",
+  aborted: "#a78bfa",
   inactive: "#444",
 };
 

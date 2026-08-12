@@ -9,7 +9,8 @@ export type AgentStatus =
   | "working"
   | "delivering"
   | "done"
-  | "checkpoint";
+  | "checkpoint"
+  | "failed";
 
 export interface Agent {
   id: string;
@@ -31,10 +32,22 @@ export type SquadStatus =
   | "idle"
   | "running"
   | "completed"
-  | "checkpoint";
+  | "checkpoint"
+  | "failed"
+  | "aborted";
+
+export interface RunFailure {
+  stepId: string;
+  agentId: string | null;
+  causeCode: string;
+  summary: string;
+  recoveryAction: string;
+  occurredAt: string;
+}
 
 export interface SquadState {
   squad: string;
+  runId?: string;
   status: SquadStatus;
   step: {
     current: number;
@@ -43,6 +56,7 @@ export interface SquadState {
   };
   agents: Agent[];
   handoff: Handoff | null;
+  failure?: RunFailure | null;
   startedAt: string | null;
   updatedAt: string;
 }

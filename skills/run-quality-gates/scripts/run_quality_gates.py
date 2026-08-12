@@ -121,6 +121,17 @@ def discover_gates(root: Path, profile: str) -> list[Gate]:
             )
         )
 
+    observer = root / "skills" / "observe-squad-runs" / "scripts" / "observe_runs.py"
+    if observer.exists():
+        gates.append(
+            Gate(
+                "run-observability",
+                "operations",
+                [python, str(observer), "report", str(root), "--all", "--format", "json", "--fail-on", "error"],
+                root,
+            )
+        )
+
     skills_dir = root / "skills"
     if skills_dir.is_dir():
         for test_dir in sorted(skills_dir.glob("*/scripts/tests")):
@@ -247,6 +258,13 @@ def summarize_structured_output(output: str) -> str | None:
     except json.JSONDecodeError:
         return None
     findings = parsed.get("findings") or parsed.get("issues")
+    if not findings and isinstance(parsed.get("runs"), list):
+        findings = [
+            item
+            for run in parsed["runs"]
+            if isinstance(run, dict) and isinstance(run.get("issues"), list)
+            for item in run["issues"]
+        ]
     if not isinstance(findings, list):
         return None
     lines = []

@@ -66,16 +66,18 @@ Entregar mudanças pequenas, verificáveis e reversíveis. Uma nova skill só de
 - Recibos técnicos nunca armazenam tokens, URLs assinadas ou corpos brutos da API.
 - Critério alcançado: conteúdo reprovado é bloqueado; duplicatas e tentativas incertas não são republicadas automaticamente.
 
-### 8. Observabilidade e operação
+### 8. Observabilidade e operação — concluído
 
-- Padronizar eventos de execução, correlação por run e retenção de logs.
-- Medir duração por etapa, falhas por agente e retomadas após checkpoint.
-- Definir runbook de falha e recuperação.
-- Critério: toda falha deve indicar etapa, agente, causa provável e ação segura de recuperação.
+- Skill `observe-squad-runs` emite e analisa eventos JSONL locais, sanitizados, correlacionados por run, etapa e agente.
+- Sequência e cadeia SHA-256 detectam registros alterados, removidos ou reordenados; runs sem evento terminal nunca são tratados como sucesso.
+- Métricas derivadas incluem duração do run e das etapas/checkpoints, falhas por agente e retomadas após checkpoint.
+- Política versionada mantém logs locais por 30 dias e diagnósticos de CI por 7 dias; limpeza permanece somente auditiva e exige revisão humana.
+- Dashboard aceita estados `failed` e `aborted` e apresenta o diagnóstico estruturado sem expor segredos.
+- Runbook cobre input/output ausente, falha de agente, checkpoint interrompido, publicação incerta, log corrompido e retenção.
+- Critério alcançado: eventos de falha exigem etapa, agente quando aplicável, causa provável e ação segura de recuperação.
 
 ## Ordem de execução
 
 1. Ativar branch protection e checks obrigatórios quando o remote GitHub existir.
-2. Observabilidade e runbooks.
 
 Cada fase termina com o perfil `full` verde e um commit próprio.

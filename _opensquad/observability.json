@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0",
+  "event_log": "events.jsonl",
+  "local_retention_days": 30,
+  "ci_artifact_retention_days": 7,
+  "exporter": "none"
+}
