@@ -77,6 +77,8 @@ python skills/run-quality-gates/scripts/run_quality_gates.py . --profile fast
 python skills/run-quality-gates/scripts/run_quality_gates.py . --profile full
 ```
 
+O GitHub Actions executa esses perfis automaticamente. Consulte [Integração contínua](docs/continuous-integration.md) para gatilhos, segurança e diagnóstico.
+
 ---
 
 # Opensquad (English)
@@ -157,3 +159,5 @@ From the project root, run the integrated validation before delivering changes:
 python skills/run-quality-gates/scripts/run_quality_gates.py . --profile fast
 python skills/run-quality-gates/scripts/run_quality_gates.py . --profile full
 ```
+
+GitHub Actions runs these profiles automatically. See [Continuous integration](docs/continuous-integration.md) for triggers, security, and diagnostics.

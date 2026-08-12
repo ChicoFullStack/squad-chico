@@ -97,6 +97,17 @@ def discover_gates(root: Path, profile: str) -> list[Gate]:
             )
         )
 
+    ci_policy = root / "skills" / "validate-ci-policy" / "scripts" / "validate_ci.py"
+    if ci_policy.exists():
+        gates.append(
+            Gate(
+                "ci-policy",
+                "security",
+                [python, str(ci_policy), str(root), "--format", "json"],
+                root,
+            )
+        )
+
     skills_dir = root / "skills"
     if skills_dir.is_dir():
         for test_dir in sorted(skills_dir.glob("*/scripts/tests")):

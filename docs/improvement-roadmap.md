@@ -39,14 +39,16 @@ Entregar mudanças pequenas, verificáveis e reversíveis. Uma nova skill só de
 - Hidratação tardia protegida por teste E2E de condição de corrida.
 - Critério alcançado: carga inicial dentro de 225 KB raw e 75 KB gzip, sem regressão E2E.
 
-### 5. Integração contínua — próxima
+### 5. Integração contínua — implementação local concluída
 
-- Executar o perfil `fast` em cada mudança e o `full` antes de merge/release.
-- Publicar relatórios de falha do Playwright como artefatos, sem incluir `.env` ou estado real.
-- Fixar versão de Node e política de atualização de dependências.
-- Critério: uma mudança com contrato, teste ou build quebrado não pode ser integrada.
+- Perfil `fast` executado em pushes e pull requests; `full` exigido em pull requests e `main`.
+- Relatórios de falha do quality gate e Playwright preservados por sete dias.
+- Node e Python fixados; instalações reproduzíveis por lockfile e cache npm.
+- Skill `validate-ci-policy` protege permissões, triggers, pins, timeouts e artefatos.
+- Contratos, testes, build e E2E formam checks de CI sem segredos ou publicação.
+- Pendente externo: associar um remote GitHub, executar a primeira PR e tornar os dois checks obrigatórios na proteção de `main`.
 
-### 6. Simulação segura do pipeline
+### 6. Simulação segura do pipeline — próxima
 
 - Criar a skill `simulate-squad-run` somente após definir o contrato de dry-run.
 - Simular handoffs, checkpoints e arquivos de saída em uma área temporária.
@@ -69,7 +71,7 @@ Entregar mudanças pequenas, verificáveis e reversíveis. Uma nova skill só de
 
 ## Ordem de execução
 
-1. CI dos gates existentes.
+1. Ativar branch protection e checks obrigatórios quando o remote GitHub existir.
 2. Skill de simulação do pipeline.
 3. Avaliações de conteúdo e proteção da publicação.
 4. Observabilidade e runbooks.

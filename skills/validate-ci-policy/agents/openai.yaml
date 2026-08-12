@@ -1,0 +1,4 @@
+interface:
+  display_name: "Validate CI Policy"
+  short_description: "Audita segurança e contrato do GitHub Actions"
+  default_prompt: "Use $validate-ci-policy para verificar os workflows de CI deste projeto."

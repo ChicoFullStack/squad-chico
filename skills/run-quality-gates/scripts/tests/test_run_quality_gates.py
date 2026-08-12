@@ -28,12 +28,15 @@ class QualityGateTests(unittest.TestCase):
             root = Path(temp)
             doctor = root / "skills" / "opensquad-doctor" / "scripts"
             contracts = root / "skills" / "validate-pipeline-contracts" / "scripts"
+            ci_policy = root / "skills" / "validate-ci-policy" / "scripts"
             dashboard_bin = root / "dashboard" / "node_modules" / ".bin"
             doctor.mkdir(parents=True)
             contracts.mkdir(parents=True)
+            ci_policy.mkdir(parents=True)
             dashboard_bin.mkdir(parents=True)
             (doctor / "audit_project.py").write_text("", encoding="utf-8")
             (contracts / "validate_pipeline.py").write_text("", encoding="utf-8")
+            (ci_policy / "validate_ci.py").write_text("", encoding="utf-8")
             (root / "dashboard" / "tsconfig.json").write_text("{}", encoding="utf-8")
             tsc_name = "tsc.cmd" if sys.platform == "win32" else "tsc"
             (dashboard_bin / tsc_name).write_text("", encoding="utf-8")
@@ -57,6 +60,7 @@ class QualityGateTests(unittest.TestCase):
 
             self.assertIn("opensquad-doctor", fast)
             self.assertIn("pipeline-contracts", fast)
+            self.assertIn("ci-policy", fast)
             self.assertIn("dashboard-typecheck", fast)
             self.assertIn("dashboard-unit-tests", fast)
             self.assertNotIn("dashboard-e2e", fast)
