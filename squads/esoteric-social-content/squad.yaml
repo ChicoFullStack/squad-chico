@@ -1,5 +1,13 @@
+code: "esoteric-social-content"
 name: "Esoteric Social Content"
 description: "Criar e publicar carrosséis e vídeos prontos para Instagram."
+icon: "🔮"
+agents:
+  - agents/strategist.agent.md
+  - agents/instagram-creator.agent.md
+  - agents/designer.agent.md
+  - agents/reviewer.agent.md
+  - agents/publisher.agent.md
 skills:
   - web_search
   - web_fetch

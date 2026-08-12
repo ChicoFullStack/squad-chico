@@ -38,8 +38,9 @@ async function discoverSquads(squadsDir: string): Promise<SquadInfo[]> {
     try {
       const raw = await fsp.readFile(yamlPath, "utf-8");
       const parsed = parseYaml(raw);
-      const s = parsed?.squad;
-      if (s) {
+      const nestedConfig = parsed && typeof parsed === "object" ? parsed.squad : undefined;
+      const s = nestedConfig && typeof nestedConfig === "object" ? nestedConfig : parsed;
+      if (s && typeof s === "object") {
         squads.push({
           code: typeof s.code === "string" ? s.code : entry.name,
           name: typeof s.name === "string" ? s.name : entry.name,

@@ -1,13 +1,10 @@
 ---
 type: checkpoint
-outputFile: squads/esoteric-social-content/output/research-focus.md
+inputFile: squads/esoteric-social-content/output/strategy.md
 ---
 
 # Step 02: Aprovar Tema e Ganchos
 
-Contexto: Squad **Esoteric Social Content** - Empresa **Bolloko73 / Ôbizu**.
+Contexto: a estratégia e os cinco ganchos já foram gerados por Sofia.
 
-Qual o foco específico desta pesquisa hoje?
-Exemplo: 'Bloqueios na lei da atração', 'Amor Fati para ansiedade', 'Prosperidade e universo'
-
-Selecione um gancho da estratégia gerada (ou peça alterações) antes de passarmos para a criação de conteúdo em massa.
+Revise o arquivo `strategy.md` da execução atual. Selecione um gancho ou peça alterações antes de passar para a criação do conteúdo.
