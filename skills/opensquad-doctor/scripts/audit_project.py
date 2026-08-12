@@ -25,6 +25,16 @@ SEVERITY_RANK = {"critical": 4, "high": 3, "medium": 2, "low": 1}
 SEVERITY_PENALTY = {"critical": 25, "high": 12, "medium": 5, "low": 2}
 SUPPORTED_EXECUTIONS = {"inline", "subagent"}
 NATIVE_SKILLS = {"web_search", "web_fetch"}
+EXCLUDED_SCAN_PARTS = {
+    ".git",
+    ".cache",
+    "__pycache__",
+    "coverage",
+    "dist",
+    "node_modules",
+    "playwright-report",
+    "test-results",
+}
 FRONTMATTER_RE = re.compile(r"^---\s*\r?\n(.*?)\r?\n---\s*(?:\r?\n|$)", re.DOTALL)
 
 
@@ -179,7 +189,7 @@ class OpensquadDoctor:
         backups = [
             path
             for path in self.root.rglob("*.bak")
-            if ".git" not in path.parts and "node_modules" not in path.parts
+            if not EXCLUDED_SCAN_PARTS.intersection(path.parts)
         ]
         if backups:
             sample = ", ".join(self.relative(path) for path in backups[:3])

@@ -1,0 +1,4 @@
+﻿interface:
+  display_name: "Run Quality Gates"
+  short_description: "Executa os gates de qualidade do projeto"
+  default_prompt: "Use $run-quality-gates para validar esta mudança antes da entrega."

@@ -149,6 +149,25 @@ class OpensquadDoctorTests(unittest.TestCase):
             self.assertNotIn("PIPELINE_STEP_UNSUPPORTED_EXECUTOR", ids)
             self.assertNotIn("STATE_INVALID_JSON", ids)
 
+    def test_backup_count_excludes_generated_directories(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_project(root)
+            (root / "squads" / "demo" / "pipeline" / "pipeline.yaml").write_text(
+                "squad: demo\nsteps: []\n", encoding="utf-8"
+            )
+            (root / "kept.bak").write_text("backup", encoding="utf-8")
+            (root / "dist").mkdir()
+            (root / "dist" / "copied.bak").write_text("generated", encoding="utf-8")
+
+            report = OpensquadDoctor(root).audit()
+            finding = next(
+                item for item in report["findings"] if item["id"] == "BACKUP_FILES_PRESENT"
+            )
+
+            self.assertIn("1 arquivos .bak", finding["title"])
+            self.assertNotIn("copied.bak", finding["evidence"])
+
 
 if __name__ == "__main__":
     unittest.main()

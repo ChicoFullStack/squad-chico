@@ -8,6 +8,7 @@ node_modules/
 dist/
 coverage/
 .cache/
+*.tsbuildinfo
 
 # Test and browser artifacts
 playwright-report/
@@ -23,4 +24,3 @@ __pycache__/
 
 # Local runtime logs
 _opensquad/logs/*.log
-
