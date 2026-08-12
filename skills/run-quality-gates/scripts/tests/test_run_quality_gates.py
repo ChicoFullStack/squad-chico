@@ -28,15 +28,21 @@ class QualityGateTests(unittest.TestCase):
             root = Path(temp)
             doctor = root / "skills" / "opensquad-doctor" / "scripts"
             contracts = root / "skills" / "validate-pipeline-contracts" / "scripts"
+            simulator = root / "skills" / "simulate-squad-run" / "scripts"
             ci_policy = root / "skills" / "validate-ci-policy" / "scripts"
             dashboard_bin = root / "dashboard" / "node_modules" / ".bin"
             doctor.mkdir(parents=True)
             contracts.mkdir(parents=True)
+            simulator.mkdir(parents=True)
             ci_policy.mkdir(parents=True)
             dashboard_bin.mkdir(parents=True)
             (doctor / "audit_project.py").write_text("", encoding="utf-8")
             (contracts / "validate_pipeline.py").write_text("", encoding="utf-8")
+            (simulator / "simulate_run.py").write_text("", encoding="utf-8")
             (ci_policy / "validate_ci.py").write_text("", encoding="utf-8")
+            pipeline = root / "squads" / "demo" / "pipeline"
+            pipeline.mkdir(parents=True)
+            (pipeline / "pipeline.yaml").write_text("steps: []\n", encoding="utf-8")
             (root / "dashboard" / "tsconfig.json").write_text("{}", encoding="utf-8")
             tsc_name = "tsc.cmd" if sys.platform == "win32" else "tsc"
             (dashboard_bin / tsc_name).write_text("", encoding="utf-8")
@@ -60,6 +66,7 @@ class QualityGateTests(unittest.TestCase):
 
             self.assertIn("opensquad-doctor", fast)
             self.assertIn("pipeline-contracts", fast)
+            self.assertIn("squad-simulation-demo", fast)
             self.assertIn("ci-policy", fast)
             self.assertIn("dashboard-typecheck", fast)
             self.assertIn("dashboard-unit-tests", fast)
@@ -70,6 +77,23 @@ class QualityGateTests(unittest.TestCase):
             self.assertIn("dashboard-bundle-budget", full)
             self.assertIn("dashboard-dependency-audit", full)
             self.assertIn("dependencies-root", full)
+
+    def test_discovers_one_simulation_gate_per_squad(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            script = root / "skills" / "simulate-squad-run" / "scripts"
+            script.mkdir(parents=True)
+            (script / "simulate_run.py").write_text("", encoding="utf-8")
+            for squad in ("alpha", "beta"):
+                pipeline = root / "squads" / squad / "pipeline"
+                pipeline.mkdir(parents=True)
+                (pipeline / "pipeline.yaml").write_text("steps: []\n", encoding="utf-8")
+
+            gates = {gate.name: gate for gate in discover_gates(root, "fast")}
+
+            self.assertIn("squad-simulation-alpha", gates)
+            self.assertIn("squad-simulation-beta", gates)
+            self.assertIn("alpha", gates["squad-simulation-alpha"].command)
 
     def test_discovers_arbitrary_skill_tests(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

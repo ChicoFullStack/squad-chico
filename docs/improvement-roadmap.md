@@ -48,16 +48,18 @@ Entregar mudanças pequenas, verificáveis e reversíveis. Uma nova skill só de
 - Contratos, testes, build e E2E formam checks de CI sem segredos ou publicação.
 - Pendente externo: associar um remote GitHub, executar a primeira PR e tornar os dois checks obrigatórios na proteção de `main`.
 
-### 6. Simulação segura do pipeline — próxima
+### 6. Simulação segura do pipeline — concluído
 
-- Criar a skill `simulate-squad-run` somente após definir o contrato de dry-run.
-- Simular handoffs, checkpoints e arquivos de saída em uma área temporária.
-- Proibir chamadas de publicação durante a simulação.
-- Critério: executar os nove passos do pipeline e verificar seus artefatos sem Instagram nem credenciais.
+- Skill `simulate-squad-run` baseada em um contrato explícito de dry-run.
+- Nove passos, oito handoffs, quatro checkpoints, estados e seis outputs simulados em área temporária.
+- Agentes, subprocessos, rede, credenciais e publicação bloqueados por construção, com recibos auditáveis.
+- Simulação integrada aos perfis `fast` e `full`, uma vez para cada squad descoberto.
+- Critério alcançado: pipeline completo e artefatos verificados sem Instagram nem credenciais.
 
 ### 7. Qualidade de conteúdo e publicação
 
 - Criar avaliações determinísticas para estrutura, tom, fontes, acessibilidade e dimensões.
+- Tornar aprovações e revisão dependências explícitas da publicação por meio de artefatos de decisão.
 - Adicionar idempotência, preview e confirmação explícita à publicação.
 - Registrar resultado técnico da publicação sem armazenar tokens.
 - Critério: conteúdo reprovado não alcança publicação; reexecução não cria postagem duplicada.
@@ -72,8 +74,7 @@ Entregar mudanças pequenas, verificáveis e reversíveis. Uma nova skill só de
 ## Ordem de execução
 
 1. Ativar branch protection e checks obrigatórios quando o remote GitHub existir.
-2. Skill de simulação do pipeline.
-3. Avaliações de conteúdo e proteção da publicação.
-4. Observabilidade e runbooks.
+2. Avaliações de conteúdo e proteção da publicação.
+3. Observabilidade e runbooks.
 
 Cada fase termina com o perfil `full` verde e um commit próprio.

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Simulate Squad Run"
+  short_description: "Simula pipelines Opensquad sem efeitos externos"
+  default_prompt: "Use $simulate-squad-run para validar um squad em dry-run isolado."
+
+policy:
+  allow_implicit_invocation: true

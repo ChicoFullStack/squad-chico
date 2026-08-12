@@ -97,6 +97,19 @@ def discover_gates(root: Path, profile: str) -> list[Gate]:
             )
         )
 
+    simulator = root / "skills" / "simulate-squad-run" / "scripts" / "simulate_run.py"
+    if simulator.exists():
+        for manifest in sorted((root / "squads").glob("*/pipeline/pipeline.yaml")):
+            squad = manifest.parents[1].name
+            gates.append(
+                Gate(
+                    f"squad-simulation-{squad}",
+                    "simulation",
+                    [python, str(simulator), str(root), "--squad", squad, "--format", "json"],
+                    root,
+                )
+            )
+
     ci_policy = root / "skills" / "validate-ci-policy" / "scripts" / "validate_ci.py"
     if ci_policy.exists():
         gates.append(

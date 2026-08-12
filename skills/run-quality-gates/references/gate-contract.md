@@ -6,10 +6,11 @@
 
 1. `opensquad-doctor` com bloqueio em `high`.
 2. `pipeline-contracts` com bloqueio em `error`.
-3. `ci-policy` sem violações do contrato de GitHub Actions.
-4. Testes unitários descobertos em `skills/*/scripts/tests/`.
-5. Typecheck do dashboard, quando existir.
-6. Testes unitários do dashboard, quando o script `test` existir.
+3. Uma simulação isolada `squad-simulation-{squad}` para cada pipeline descoberto.
+4. `ci-policy` sem violações do contrato de GitHub Actions.
+5. Testes unitários descobertos em `skills/*/scripts/tests/`.
+6. Typecheck do dashboard, quando existir.
+7. Testes unitários do dashboard, quando o script `test` existir.
 
 ### full
 
