@@ -65,6 +65,8 @@ O dashboard versionado em `dashboard/` usa Vite, Vitest e Playwright. Os testes 
 cd dashboard
 npm install
 npm test
+npm run build
+npm run test:bundle
 npm run test:e2e
 ```
 
@@ -144,6 +146,8 @@ The versioned dashboard in `dashboard/` uses Vite, Vitest, and Playwright. E2E t
 cd dashboard
 npm install
 npm test
+npm run build
+npm run test:bundle
 npm run test:e2e
 ```
 

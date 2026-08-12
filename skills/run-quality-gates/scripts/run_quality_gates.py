@@ -175,6 +175,15 @@ def discover_gates(root: Path, profile: str) -> list[Gate]:
             )
         elif (dashboard / "package.json").exists():
             gates.append(Gate("dashboard-build", "build", ["npm", "run", "build"], dashboard))
+        if "test:bundle" in dashboard_scripts:
+            gates.append(
+                Gate(
+                    "dashboard-bundle-budget",
+                    "performance",
+                    [npm or "npm", "run", "test:bundle"],
+                    dashboard,
+                )
+            )
         if "test:e2e" in dashboard_scripts:
             gates.append(
                 Gate(

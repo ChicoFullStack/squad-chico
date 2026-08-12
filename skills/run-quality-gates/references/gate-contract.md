@@ -17,7 +17,8 @@ Inclui fast e acrescenta:
 1. `npm audit --audit-level=high` para o dashboard; este é o único gate que requer rede.
 2. `npm ls --depth=0` para cada pacote relevante.
 3. Build de produção do dashboard.
-4. Playwright E2E do dashboard, quando o script `test:e2e` existir.
+4. Orçamento do bundle gerado, quando o script `test:bundle` existir.
+5. Playwright E2E do dashboard, quando o script `test:e2e` existir.
 
 ## Saída JSON
 

@@ -1,6 +1,6 @@
 ---
 name: run-quality-gates
-description: Discover and run deterministic quality gates for Opensquad workspaces, including structural audits, pipeline contracts, skill and dashboard tests, TypeScript checks, browser E2E tests, dependency validation, and production builds. Use before delivery, commit, merge, release, pipeline execution, or after changing agents, skills, dashboard code, dependencies, or configuration.
+description: Discover and run deterministic quality gates for Opensquad workspaces, including structural audits, pipeline contracts, skill and dashboard tests, TypeScript checks, browser E2E tests, bundle budgets, dependency validation, and production builds. Use before delivery, commit, merge, release, pipeline execution, or after changing agents, skills, dashboard code, dependencies, or configuration.
 ---
 
 # Run Quality Gates
@@ -12,7 +12,7 @@ O perfil `full` pode gerar artefatos locais ignorados, como `dist/` e `*.tsbuild
 ## Escolher o perfil
 
 - `fast`: doctor, contratos, testes das skills, testes unitários do dashboard e typecheck. Usar durante desenvolvimento.
-- `full`: todos os gates fast, auditoria e integridade das dependências, build de produção e Playwright E2E. Usar antes da entrega. A auditoria consulta o registry npm.
+- `full`: todos os gates fast, auditoria e integridade das dependências, build, orçamento de bundle e Playwright E2E. Usar antes da entrega. A auditoria consulta o registry npm.
 
 ## Executar
 

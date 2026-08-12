@@ -41,7 +41,10 @@ export class OfficeScene extends Phaser.Scene {
   private agentSprites: Map<string, AgentSprite> = new Map();
   private roomBuilder!: RoomBuilder;
 
-  constructor() {
+  constructor(
+    private readonly initialState: SquadState | null = null,
+    private readonly onAgentsRendered?: (agentCount: number) => void,
+  ) {
     super({ key: 'OfficeScene' });
   }
 
@@ -84,7 +87,7 @@ export class OfficeScene extends Phaser.Scene {
       this.onStateUpdate(state);
     });
 
-    this.renderScene(DEMO_AGENTS);
+    this.renderScene(this.initialState?.agents ?? DEMO_AGENTS);
   }
 
   private onStateUpdate(state: SquadState | null): void {
@@ -93,6 +96,7 @@ export class OfficeScene extends Phaser.Scene {
   }
 
   private renderScene(agents: Agent[]): void {
+    this.onAgentsRendered?.(agents.length);
     // Auto-assign desk positions if all agents are at the same spot (default 1,1)
     const allSameDesk = agents.length > 1 &&
       agents.every(a => a.desk.col === agents[0].desk.col && a.desk.row === agents[0].desk.row);

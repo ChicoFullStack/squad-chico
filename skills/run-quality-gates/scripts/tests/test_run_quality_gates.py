@@ -39,7 +39,15 @@ class QualityGateTests(unittest.TestCase):
             (dashboard_bin / tsc_name).write_text("", encoding="utf-8")
             (root / "package.json").write_text("{}", encoding="utf-8")
             (root / "dashboard" / "package.json").write_text(
-                json.dumps({"scripts": {"test": "vitest run", "test:e2e": "playwright test"}}),
+                json.dumps(
+                    {
+                        "scripts": {
+                            "test": "vitest run",
+                            "test:bundle": "node check-bundle.mjs",
+                            "test:e2e": "playwright test",
+                        }
+                    }
+                ),
                 encoding="utf-8",
             )
             (root / "dashboard" / "package-lock.json").write_text("{}", encoding="utf-8")
@@ -55,6 +63,7 @@ class QualityGateTests(unittest.TestCase):
             self.assertNotIn("dashboard-build", fast)
             self.assertIn("dashboard-build", full)
             self.assertIn("dashboard-e2e", full)
+            self.assertIn("dashboard-bundle-budget", full)
             self.assertIn("dashboard-dependency-audit", full)
             self.assertIn("dependencies-root", full)
 

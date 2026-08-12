@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "initial_max_bytes": 225000,
+  "initial_max_gzip_bytes": 75000,
+  "total_js_max_bytes": 1750000,
+  "total_js_max_gzip_bytes": 430000,
+  "default_chunk_max_bytes": 500000,
+  "default_chunk_max_gzip_bytes": 150000,
+  "static_assets_max_bytes": 250000,
+  "backup_files_max": 0,
+  "chunk_limits": {
+    "phaser": {
+      "bytes": 1550000,
+      "gzip_bytes": 350000
+    }
+  }
+}

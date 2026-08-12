@@ -30,15 +30,16 @@ Entregar mudanças pequenas, verificáveis e reversíveis. Uma nova skill só de
 
 ## Próximas fases
 
-### 4. Performance e arquitetura do dashboard — próxima
+### 4. Performance e arquitetura do dashboard — concluído
 
-- Separar Phaser do shell React com carregamento dinâmico.
-- Definir chunks explícitos para engine, React e código da aplicação.
-- Medir tamanho inicial e tempo de carregamento antes/depois.
-- Adicionar orçamento de bundle ao quality gate.
-- Critério: remover o warning atual de chunk acima de 500 kB e reduzir o JavaScript inicial sem regressão E2E.
+- Phaser separado do shell React com `lazy`, `Suspense`, fallback e boundary de erro.
+- Chunks explícitos para Phaser, React e código da aplicação.
+- JavaScript inicial reduzido de 1.702.029 para 203.802 bytes.
+- Orçamento de bundle raw/gzip, total, assets e backups integrado ao quality gate.
+- Hidratação tardia protegida por teste E2E de condição de corrida.
+- Critério alcançado: carga inicial dentro de 225 KB raw e 75 KB gzip, sem regressão E2E.
 
-### 5. Integração contínua
+### 5. Integração contínua — próxima
 
 - Executar o perfil `fast` em cada mudança e o `full` antes de merge/release.
 - Publicar relatórios de falha do Playwright como artefatos, sem incluir `.env` ou estado real.
@@ -68,10 +69,9 @@ Entregar mudanças pequenas, verificáveis e reversíveis. Uma nova skill só de
 
 ## Ordem de execução
 
-1. Performance do dashboard.
-2. CI dos gates existentes.
-3. Skill de simulação do pipeline.
-4. Avaliações de conteúdo e proteção da publicação.
-5. Observabilidade e runbooks.
+1. CI dos gates existentes.
+2. Skill de simulação do pipeline.
+3. Avaliações de conteúdo e proteção da publicação.
+4. Observabilidade e runbooks.
 
 Cada fase termina com o perfil `full` verde e um commit próprio.

@@ -15,6 +15,10 @@ export function PhaserGame() {
     const w = container.clientWidth || 800;
     const h = container.clientHeight || 600;
 
+    const initialStore = useSquadStore.getState();
+    const initialState = initialStore.selectedSquad
+      ? initialStore.activeStates.get(initialStore.selectedSquad) ?? null
+      : null;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: container,
@@ -24,7 +28,9 @@ export function PhaserGame() {
       antialias: false,          // keep pixel art look for sprites
       roundPixels: true,         // snap sprites to whole pixels
       backgroundColor: '#1a1420',
-      scene: [OfficeScene],
+      scene: [new OfficeScene(initialState, (agentCount) => {
+        container.dataset.agentCount = String(agentCount);
+      })],
       scale: {
         mode: Phaser.Scale.NONE,
       },

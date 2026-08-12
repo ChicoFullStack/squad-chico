@@ -88,4 +88,26 @@ test.describe.serial("dashboard contract", () => {
       await writeFile(runtimeStatePath, original, "utf-8");
     }
   });
+
+  test("hydrates a squad selected before the Phaser chunk finishes loading", async ({ page }) => {
+    let releasePhaser: () => void = () => undefined;
+    const phaserReleased = new Promise<void>((resolve) => {
+      releasePhaser = resolve;
+    });
+
+    await page.route(/(\/assets\/phaser-.*\.js|\/node_modules\/\.vite\/deps\/phaser\.js)/, async (route) => {
+      await phaserReleased;
+      await route.continue();
+    });
+
+    await page.goto("/");
+    await page.getByRole("button", { name: /Test Squad/ }).click();
+    releasePhaser();
+
+    await expect(page.getByTestId("office-canvas")).toHaveAttribute(
+      "data-agent-count",
+      "1",
+      { timeout: 15_000 },
+    );
+  });
 });
