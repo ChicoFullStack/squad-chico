@@ -9,7 +9,10 @@ import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import type { SquadInfo, SquadState, WsMessage } from "../types/state";
 
-function resolveSquadsDir(): string {
+export function resolveSquadsDir(): string {
+  const configuredDir = process.env.OPENSQUAD_SQUADS_DIR?.trim();
+  if (configuredDir) return path.resolve(configuredDir);
+
   const candidates = [
     path.resolve(process.cwd(), "../squads"),  // started from dashboard/
     path.resolve(process.cwd(), "squads"),     // started from project root
@@ -18,6 +21,43 @@ function resolveSquadsDir(): string {
     if (fs.existsSync(c)) return c;
   }
   return path.resolve(process.cwd(), "../squads"); // default (will be created on demand)
+}
+
+function defaultSquadInfo(code: string): SquadInfo {
+  return {
+    code,
+    name: code,
+    description: "",
+    icon: "\u{1F4CB}",
+    agents: [],
+  };
+}
+
+export function parseSquadInfo(raw: string, fallbackCode: string): SquadInfo {
+  try {
+    const parsed = parseYaml(raw);
+    const parsedRecord = parsed && typeof parsed === "object"
+      ? parsed as Record<string, unknown>
+      : undefined;
+    const nestedConfig = parsedRecord?.squad;
+    const candidate = nestedConfig && typeof nestedConfig === "object"
+      ? nestedConfig as Record<string, unknown>
+      : parsedRecord;
+
+    if (!candidate) return defaultSquadInfo(fallbackCode);
+
+    return {
+      code: typeof candidate.code === "string" ? candidate.code : fallbackCode,
+      name: typeof candidate.name === "string" ? candidate.name : fallbackCode,
+      description: typeof candidate.description === "string" ? candidate.description : "",
+      icon: typeof candidate.icon === "string" ? candidate.icon : "\u{1F4CB}",
+      agents: Array.isArray(candidate.agents)
+        ? candidate.agents.filter((agent): agent is string => typeof agent === "string")
+        : [],
+    };
+  } catch {
+    return defaultSquadInfo(fallbackCode);
+  }
 }
 
 async function discoverSquads(squadsDir: string): Promise<SquadInfo[]> {
@@ -37,42 +77,52 @@ async function discoverSquads(squadsDir: string): Promise<SquadInfo[]> {
     const yamlPath = path.join(squadsDir, entry.name, "squad.yaml");
     try {
       const raw = await fsp.readFile(yamlPath, "utf-8");
-      const parsed = parseYaml(raw);
-      const nestedConfig = parsed && typeof parsed === "object" ? parsed.squad : undefined;
-      const s = nestedConfig && typeof nestedConfig === "object" ? nestedConfig : parsed;
-      if (s && typeof s === "object") {
-        squads.push({
-          code: typeof s.code === "string" ? s.code : entry.name,
-          name: typeof s.name === "string" ? s.name : entry.name,
-          description: typeof s.description === "string" ? s.description : "",
-          icon: typeof s.icon === "string" ? s.icon : "\u{1F4CB}",
-          agents: Array.isArray(s.agents) ? (s.agents as unknown[]).filter((a): a is string => typeof a === "string") : [],
-        });
-        continue;
-      }
+      squads.push(parseSquadInfo(raw, entry.name));
+      continue;
     } catch {
       // No squad.yaml or invalid YAML — fall through to default
     }
 
-    squads.push({
-      code: entry.name,
-      name: entry.name,
-      description: "",
-      icon: "\u{1F4CB}",
-      agents: [],
-    });
+    squads.push(defaultSquadInfo(entry.name));
   }
 
   return squads;
 }
 
-function isValidState(data: unknown): data is SquadState {
+export function isValidState(data: unknown): data is SquadState {
   if (!data || typeof data !== "object") return false;
   const d = data as Record<string, unknown>;
+  const step = d.step && typeof d.step === "object"
+    ? d.step as Record<string, unknown>
+    : undefined;
+  const validSquadStatuses = new Set(["idle", "running", "completed", "checkpoint"]);
+  const validAgentStatuses = new Set(["idle", "working", "delivering", "done", "checkpoint"]);
+
   return (
-    typeof d.status === "string" &&
-    d.step != null && typeof d.step === "object" &&
-    Array.isArray(d.agents)
+    typeof d.squad === "string" &&
+    typeof d.status === "string" && validSquadStatuses.has(d.status) &&
+    step !== undefined &&
+    typeof step.current === "number" && Number.isInteger(step.current) && step.current >= 0 &&
+    typeof step.total === "number" && Number.isInteger(step.total) && step.total >= 0 &&
+    typeof step.label === "string" &&
+    Array.isArray(d.agents) && d.agents.every((agent) => {
+      if (!agent || typeof agent !== "object") return false;
+      const a = agent as Record<string, unknown>;
+      const desk = a.desk && typeof a.desk === "object"
+        ? a.desk as Record<string, unknown>
+        : undefined;
+      return (
+        typeof a.id === "string" &&
+        typeof a.name === "string" &&
+        typeof a.icon === "string" &&
+        typeof a.status === "string" && validAgentStatuses.has(a.status) &&
+        desk !== undefined &&
+        typeof desk.col === "number" && Number.isFinite(desk.col) &&
+        typeof desk.row === "number" && Number.isFinite(desk.row)
+      );
+    }) &&
+    (d.startedAt === null || typeof d.startedAt === "string") &&
+    typeof d.updatedAt === "string"
   );
 }
 

@@ -1,0 +1,6 @@
+code: test-squad
+name: Test Squad
+description: Isolated dashboard fixture
+icon: "🧪"
+agents:
+  - agents/tester.agent.md

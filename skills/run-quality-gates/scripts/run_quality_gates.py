@@ -49,6 +49,21 @@ def npm_executable() -> str | None:
     return shutil.which("npm.cmd") or shutil.which("npm")
 
 
+def package_scripts(package_dir: Path) -> dict[str, str]:
+    try:
+        package = json.loads((package_dir / "package.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    scripts = package.get("scripts")
+    if not isinstance(scripts, dict):
+        return {}
+    return {
+        name: command
+        for name, command in scripts.items()
+        if isinstance(name, str) and isinstance(command, str)
+    }
+
+
 def discover_gates(root: Path, profile: str) -> list[Gate]:
     root = root.resolve()
     gates: list[Gate] = []
@@ -98,6 +113,8 @@ def discover_gates(root: Path, profile: str) -> list[Gate]:
             )
 
     dashboard = root / "dashboard"
+    dashboard_scripts = package_scripts(dashboard)
+    npm = npm_executable()
     tsc = dashboard / "node_modules" / ".bin" / ("tsc.cmd" if os.name == "nt" else "tsc")
     if (dashboard / "tsconfig.json").exists():
         if tsc.exists():
@@ -121,8 +138,26 @@ def discover_gates(root: Path, profile: str) -> list[Gate]:
                 )
             )
 
+    if "test" in dashboard_scripts:
+        gates.append(
+            Gate(
+                "dashboard-unit-tests",
+                "tests",
+                [npm or "npm", "test"],
+                dashboard,
+            )
+        )
+
     if profile == "full":
-        npm = npm_executable()
+        if (dashboard / "package-lock.json").exists():
+            gates.append(
+                Gate(
+                    "dashboard-dependency-audit",
+                    "security",
+                    [npm or "npm", "audit", "--audit-level=high"],
+                    dashboard,
+                )
+            )
         package_dirs = [root, dashboard, root / "skills" / "instagram-publisher" / "scripts"]
         for package_dir in package_dirs:
             if not (package_dir / "package.json").exists():
@@ -140,6 +175,15 @@ def discover_gates(root: Path, profile: str) -> list[Gate]:
             )
         elif (dashboard / "package.json").exists():
             gates.append(Gate("dashboard-build", "build", ["npm", "run", "build"], dashboard))
+        if "test:e2e" in dashboard_scripts:
+            gates.append(
+                Gate(
+                    "dashboard-e2e",
+                    "tests",
+                    [npm or "npm", "run", "test:e2e"],
+                    dashboard,
+                )
+            )
 
     return gates
 

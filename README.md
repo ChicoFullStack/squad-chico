@@ -57,6 +57,24 @@ npx serve squads/<nome-do-squad>/dashboard
 
 **Passo 3 —** Abra `http://localhost:3000` no seu navegador.
 
+## Desenvolvimento e qualidade deste projeto
+
+O dashboard versionado em `dashboard/` usa Vite, Vitest e Playwright. Os testes E2E sobem um servidor isolado e usam somente fixtures em `dashboard/e2e/fixtures/`; eles não alteram o estado real dos squads.
+
+```powershell
+cd dashboard
+npm install
+npm test
+npm run test:e2e
+```
+
+Na raiz do projeto, execute a validação integrada antes de entregar mudanças:
+
+```powershell
+python skills/run-quality-gates/scripts/run_quality_gates.py . --profile fast
+python skills/run-quality-gates/scripts/run_quality_gates.py . --profile full
+```
+
 ---
 
 # Opensquad (English)
@@ -117,3 +135,21 @@ npx serve squads/<squad-name>/dashboard
 ```
 
 **Step 3 —** Open `http://localhost:3000` in your browser.
+
+## Development and quality for this project
+
+The versioned dashboard in `dashboard/` uses Vite, Vitest, and Playwright. E2E tests start an isolated server and only use fixtures from `dashboard/e2e/fixtures/`; they do not modify real squad state.
+
+```powershell
+cd dashboard
+npm install
+npm test
+npm run test:e2e
+```
+
+From the project root, run the integrated validation before delivering changes:
+
+```powershell
+python skills/run-quality-gates/scripts/run_quality_gates.py . --profile fast
+python skills/run-quality-gates/scripts/run_quality_gates.py . --profile full
+```

@@ -1,0 +1,21 @@
+{
+  "squad": "test-squad",
+  "status": "idle",
+  "step": {
+    "current": 0,
+    "total": 2,
+    "label": ""
+  },
+  "agents": [
+    {
+      "id": "tester",
+      "name": "Tess Tester",
+      "icon": "🧪",
+      "status": "idle",
+      "desk": { "col": 1, "row": 1 }
+    }
+  ],
+  "handoff": null,
+  "startedAt": null,
+  "updatedAt": "2026-08-12T00:00:00-03:00"
+}

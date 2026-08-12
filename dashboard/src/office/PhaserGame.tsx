@@ -70,6 +70,7 @@ export function PhaserGame() {
   return (
     <div
       ref={containerRef}
+      data-testid="office-canvas"
       style={{
         flex: 1,
         overflow: 'hidden',

@@ -8,13 +8,16 @@
 2. `pipeline-contracts` com bloqueio em `error`.
 3. Testes unitários descobertos em `skills/*/scripts/tests/`.
 4. Typecheck do dashboard, quando existir.
+5. Testes unitários do dashboard, quando o script `test` existir.
 
 ### full
 
 Inclui fast e acrescenta:
 
-1. `npm ls --depth=0` para cada pacote relevante.
-2. Build de produção do dashboard.
+1. `npm audit --audit-level=high` para o dashboard; este é o único gate que requer rede.
+2. `npm ls --depth=0` para cada pacote relevante.
+3. Build de produção do dashboard.
+4. Playwright E2E do dashboard, quando o script `test:e2e` existir.
 
 ## Saída JSON
 
@@ -27,6 +30,7 @@ Inclui fast e acrescenta:
 ## Regras
 
 - Nunca executar scripts de publicação.
+- Executar o E2E somente contra fixtures isoladas; nunca alterar o estado real dos squads.
 - Nunca carregar valores de `.env`.
 - Executar subprocessos sem shell.
 - Não interromper a matriz na primeira falha.
