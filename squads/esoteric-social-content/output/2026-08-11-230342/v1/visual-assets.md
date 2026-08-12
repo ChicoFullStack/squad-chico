@@ -1,0 +1,21 @@
+﻿visual_assets:
+  post_instagram:
+    - imagem_1: "Silhueta minimalista de uma pessoa curvada pelo peso, tons de cinza e azul profundo escuro, atmosfera de névoa fina no chão. Fundo noturno."
+      foco_legibilidade: "O centro da imagem deve estar desimpedido para abrigar o título 'Se o seu corpo está sempre exausto, preste atenção nisso'."
+    - imagem_2: "Fotografia em modo retrato (close-up) de uma expressão serena mas carregada, iluminação cinemática com sombras escuras dramáticas num dos lados do rosto."
+      foco_legibilidade: "Terço inferior escurecido para suportar a copy de leitura."
+    - imagem_3: "Símbolos esotéricos geométricos sutis levitando no escuro absoluto (círculos interligados em prata). Minimalismo dark."
+      foco_legibilidade: "Metade superior e inferior lisas e escuras."
+    - imagem_4: "Ampulheta rachada de vidro antigo vazando um pó brilhante prateado sobre fundo de granito negro."
+      foco_legibilidade: "Parte superior esquerda deve ter forte espaço negativo."
+    - imagem_5: "Design brutalista esotérico: parede escura e envelhecida com um leve foco de luz quente e poeira suspensa."
+      foco_legibilidade: "O quadro todo funciona como respiro. Centro totalmente liso."
+    - imagem_6: "Void absoluto. Um breu denso, com apenas um leve gradiente radial escuro no centro."
+      foco_legibilidade: "Todo o espaço precisa estar limpo para a chamada de ação final 'Comente CURA'."
+  video_youtube:
+    - cena_1: "B-roll em câmera lenta (cinematic 4k) de uma pessoa em quarto escuro, apenas um feixe de luz refletindo o teto, olhar fixo para o alto."
+      foco_legibilidade: "A área inferior da tela deve comportar as legendas da locução sem sobrepor o olhar."
+    - cena_2: "Animação 3D de uma aura escura esfumaçada se dissipando ou vazando lentamente do corpo."
+      foco_legibilidade: "Laterais esquerdas ou direitas limpas para títulos."
+    - cena_3: "Fogo calmo de lareira antiga queimando com brasa quente, ritmo vagaroso, fundo totalmente em penumbra."
+      foco_legibilidade: "Apenas texturas de fundo. Texto pode preencher o topo e a base da tela confortavelmente."

@@ -1,0 +1,15 @@
+squad: "esoteric-social-content"
+checkpoints:
+  - "step-02-aprovar-tema-e-ganchos"
+  - "step-05-aprovar-textos"
+  - "step-08-aprovar"
+
+steps:
+  - "step-01-pesquisa-e-estrategia"
+  - "step-02-aprovar-tema-e-ganchos"
+  - "step-03-criacao-de-conteudo-instagram"
+  - "step-05-aprovar-textos"
+  - "step-06-criacao-visual"
+  - "step-07-revisao-final"
+  - "step-08-aprovar"
+  - "step-09-publicar-instagram"

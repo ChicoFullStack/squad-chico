@@ -1,0 +1,4 @@
+﻿interface:
+  display_name: "Opensquad Doctor"
+  short_description: "Audita a integridade de projetos Opensquad"
+  default_prompt: "Use $opensquad-doctor para diagnosticar este projeto Opensquad e priorizar as correções."

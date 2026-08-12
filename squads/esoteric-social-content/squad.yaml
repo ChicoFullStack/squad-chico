@@ -1,0 +1,14 @@
+name: "Esoteric Social Content"
+description: "Criar e publicar carrosséis e vídeos prontos para Instagram."
+skills:
+  - web_search
+  - web_fetch
+  - image-creator
+  - instagram-publisher
+data:
+  - pipeline/data/research-brief.md
+  - pipeline/data/domain-framework.md
+  - pipeline/data/quality-criteria.md
+  - pipeline/data/output-examples.md
+  - pipeline/data/anti-patterns.md
+  - pipeline/data/tone-of-voice.md

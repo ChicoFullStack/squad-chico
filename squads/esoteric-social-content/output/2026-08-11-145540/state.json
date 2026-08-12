@@ -1,0 +1,46 @@
+{
+  "squad": "esoteric-social-content",
+  "status": "completed",
+  "step": { "current": 8, "total": 8, "label": "step-08-aprovar-e-publicar" },
+  "agents": [
+    {
+      "id": "strategist",
+      "name": "Sofia Sabedoria",
+      "icon": "🧠",
+      "status": "done",
+      "desk": { "col": 1, "row": 1 }
+    },
+    {
+      "id": "instagram-creator",
+      "name": "Iago Instagram",
+      "icon": "📱",
+      "status": "done",
+      "desk": { "col": 2, "row": 1 }
+    },
+    {
+      "id": "youtube-creator",
+      "name": "Yuri YouTube",
+      "icon": "▶️",
+      "status": "done",
+      "desk": { "col": 3, "row": 1 }
+    },
+    {
+      "id": "designer",
+      "name": "Diana Design",
+      "icon": "🎨",
+      "status": "done",
+      "desk": { "col": 1, "row": 2 }
+    },
+    {
+      "id": "reviewer",
+      "name": "Renata Revisao",
+      "icon": "✅",
+      "status": "done",
+      "desk": { "col": 2, "row": 2 }
+    }
+  ],
+  "handoff": null,
+  "startedAt": "2026-08-11T14:55:00Z",
+  "updatedAt": "2026-08-11T15:07:00Z",
+  "completedAt": "2026-08-11T15:07:00Z"
+}

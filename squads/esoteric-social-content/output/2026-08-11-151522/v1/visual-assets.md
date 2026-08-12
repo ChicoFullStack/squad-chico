@@ -1,0 +1,23 @@
+visual_assets:
+  post_instagram:
+    - imagem_1: "Fotografia cinematográfica de um antigo relógio de pêndulo ou ampulheta com o vidro rachado. Iluminação noturna dramática, sombras profundas e texturas prateadas e azuis escuros. Névoa mística no chão. Estilo surrealismo sombrio, minimalista."
+      foco_legibilidade: "Metade superior e inferior devem conter forte espaço negativo escuro para inserção do título do post."
+    - imagem_2: "Oceano noturno espelhado sob a luz de uma lua invisível. Águas incrivelmente escuras e calmas, refletindo o cosmos estrelado. Atmosfera de vastidão e silêncio. Ultra realista."
+      foco_legibilidade: "O centro e a parte superior devem ser lisos e limpos para facilitar a leitura da copy."
+    - imagem_3: "Nebulosa cósmica densa no espaço sideral, com tons de roxo profundo e preto. Partículas de poeira estelar espalhadas de forma irregular. Abstrato, etéreo, místico."
+      foco_legibilidade: "Muito espaço negativo no centro; contraste alto com letras brancas esperadas na edição."
+    - imagem_4: "Mãos translúcidas ou etéreas entrelaçadas levemente em meio a sombras e fumaça prateada. Fundo completamente negro (void). Fotografia macro de alta resolução, iluminação de contorno sutil."
+      foco_legibilidade: "O centro exato da imagem precisa estar escuro e limpo."
+    - imagem_5: "Símbolo geométrico simples (como um triângulo e um círculo concêntricos) brilhando levemente no centro de um fundo de concreto preto desgastado. Minimalista, brutalismo esotérico."
+      foco_legibilidade: "Muito respiro em volta do símbolo para abrigar a chamada final para os comentários."
+  video_youtube:
+    - cena_1: "B-roll em câmera lenta: detalhe do mecanismo interno de um relógio antigo em movimento, iluminado por uma luz única lateral. Fundo em completa escuridão. Cinematic 4k, textura de metal envelhecido."
+      foco_legibilidade: "Safe zone inferior e lateral esquerda para gráficos ou legendas dinâmicas."
+    - cena_2: "B-roll aéreo noturno: mar escuro e calmo batendo em pedras negras. Luz da lua refletindo nas águas. Atmosfera solitária e contemplativa. 4k."
+      foco_legibilidade: "Terço inferior da tela deve ser deixado limpo para a inclusão de legendas do YouTube."
+    - cena_3: "Animação abstrata sutil: ondas concêntricas brancas se expandindo lentamente num fundo preto profundo. Minimalismo estrito."
+      foco_legibilidade: "Toda a área da tela possui alta legibilidade para texto sobreposto."
+    - cena_4: "B-roll macro: mãos se abrindo vagarosamente, soltando uma fumaça fina e brilhante (como incenso) que se dissolve no fundo negro absoluto. Cinematic 4k, textura de pele e fumaça reais."
+      foco_legibilidade: "Terço inferior limpo para a leitura das locuções."
+    - cena_5: "Símbolos antigos (Herméticos ou alquímicos) esculpidos em pedra escura, câmera passeando pelas fendas da escultura com poeira flutuando no ar. 4k, macro."
+      foco_legibilidade: "Permite fácil legibilidade no centro da tela se escurecida em edição."

@@ -1,0 +1,47 @@
+squad_code: "esoteric-social-content"
+purpose: "Criar e publicar carrosséis e vídeos prontos para Instagram e YouTube."
+domain: "content"
+
+company:
+  name: "Bolloko73 / Ôbizu"
+  tone: "Esoterismo, Religião, Lei da Atração"
+  products: "Criador de conteúdo focado em exoterismo, religião, lei da atração etc. Conteúdo direcionado para adultos +18."
+
+language: "Português (Brasil)"
+
+context:
+  audience: "Novos seguidores (Leads) e Público geral"
+  platforms: "Instagram e YouTube"
+  tone: "Profissional, Educativo, Descontraído/Misterioso e Provocativo/Disruptivo"
+
+tools_needed:
+  - "image-creator"
+  - "image-ai-generator"
+  - "template-designer"
+  - "instagram-publisher"
+
+investigation:
+  enabled: true
+  profiles:
+    - url: "https://www.instagram.com/fatoscomclique/"
+      platform: "instagram"
+      investigation_mode: "profile_3"
+    - url: "https://www.instagram.com/passomarcante?g=5"
+      platform: "instagram"
+      investigation_mode: "profile_3"
+    - url: "https://www.instagram.com/pensamentodeumlider/?g=5"
+      platform: "instagram"
+      investigation_mode: "profile_3"
+    - url: "https://www.instagram.com/leosimaoestoico/?g=5"
+      platform: "instagram"
+      investigation_mode: "profile_3"
+
+target_formats:
+  - "youtube-script"
+  - "youtube-shorts"
+  - "instagram-feed"
+  - "instagram-reels"
+  - "instagram-stories"
+  - "social-networks-publishing"
+  - "image-design"
+  - "strategist"

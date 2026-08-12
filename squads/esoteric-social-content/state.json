@@ -1,0 +1,64 @@
+﻿{
+    "squad":  "esoteric-social-content",
+    "status":  "idle",
+    "step":  {
+                 "current":  0,
+                 "total":  8,
+                 "label":  "step-09-publicar-instagram"
+             },
+    "agents":  [
+                   {
+                       "id":  "strategist",
+                       "name":  "Sofia Sabedoria",
+                       "icon":  "🧠",
+                       "status":  "idle",
+                       "desk":  {
+                                    "col":  1,
+                                    "row":  1
+                                }
+                   },
+                   {
+                       "id":  "instagram-creator",
+                       "name":  "Iago Instagram",
+                       "icon":  "📸",
+                       "status":  "idle",
+                       "desk":  {
+                                    "col":  2,
+                                    "row":  1
+                                }
+                   },
+                   {
+                       "id":  "designer",
+                       "name":  "Diana Design",
+                       "icon":  "🎨",
+                       "status":  "idle",
+                       "desk":  {
+                                    "col":  3,
+                                    "row":  1
+                                }
+                   },
+                   {
+                       "id":  "reviewer",
+                       "name":  "Renata Revisao",
+                       "icon":  "👁️",
+                       "status":  "idle",
+                       "desk":  {
+                                    "col":  1,
+                                    "row":  2
+                                }
+                   },
+                   {
+                       "id":  "publisher",
+                       "name":  "Patrícia Publisher",
+                       "icon":  "🚀",
+                       "status":  "idle",
+                       "desk":  {
+                                    "col":  2,
+                                    "row":  2
+                                }
+                   }
+               ],
+    "handoff":  null,
+    "startedAt":  "2026-08-11T23:31:45Z",
+    "updatedAt":  "2026-08-11T23:31:45Z"
+}

@@ -1,0 +1,26 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+.cache/
+
+# Test and browser artifacts
+playwright-report/
+test-results/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Editor and generated backups
+*.bak
+
+# Local runtime logs
+_opensquad/logs/*.log
+

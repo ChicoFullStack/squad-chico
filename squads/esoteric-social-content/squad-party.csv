@@ -1,0 +1,6 @@
+id,name,title,path
+strategist,Sofia Sabedoria,Estrategista e Pesquisadora,./agents/strategist.agent.md
+instagram-creator,Iago Instagram,Criador de Conteúdo para Instagram,./agents/instagram-creator.agent.md
+designer,Diana Design,Designer Visual,./agents/designer.agent.md
+reviewer,Renata Revisao,Revisora de Qualidade,./agents/reviewer.agent.md
+publisher,Patrícia Publisher,Especialista em Publicação,./agents/publisher.agent.md
