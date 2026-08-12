@@ -39,7 +39,7 @@ Entregar mudanças pequenas, verificáveis e reversíveis. Uma nova skill só de
 - Hidratação tardia protegida por teste E2E de condição de corrida.
 - Critério alcançado: carga inicial dentro de 225 KB raw e 75 KB gzip, sem regressão E2E.
 
-### 5. Integração contínua — ativação no GitHub em andamento
+### 5. Integração contínua — concluído
 
 - Perfil `fast` executado em pushes e pull requests; `full` exigido em pull requests e `main`.
 - Relatórios de falha do quality gate e Playwright preservados por sete dias.
@@ -47,7 +47,8 @@ Entregar mudanças pequenas, verificáveis e reversíveis. Uma nova skill só de
 - Skill `validate-ci-policy` protege permissões, triggers, pins, timeouts e artefatos.
 - Contratos, testes, build e E2E formam checks de CI sem segredos ou publicação.
 - Remote `ChicoFullStack/squad-chico` associado e primeiro push da `main` aprovado nos dois jobs em 12 de agosto de 2026.
-- Pendente externo: validar a primeira PR e tornar os dois checks obrigatórios na proteção de `main`.
+- Primeira PR validada nos dois jobs; `main` exige PR, checks estritos, branch atualizada, conversas resolvidas e histórico linear.
+- Force-push e exclusão da `main` estão bloqueados, com regras aplicadas também ao administrador.
 
 ### 6. Simulação segura do pipeline — concluído
 
@@ -77,8 +78,8 @@ Entregar mudanças pequenas, verificáveis e reversíveis. Uma nova skill só de
 - Runbook cobre input/output ausente, falha de agente, checkpoint interrompido, publicação incerta, log corrompido e retenção.
 - Critério alcançado: eventos de falha exigem etapa, agente quando aplicável, causa provável e ação segura de recuperação.
 
-## Ordem de execução
+## Estado do roadmap
 
-1. Ativar branch protection e checks obrigatórios quando o remote GitHub existir.
+As oito fases planejadas estão concluídas. Novas fases devem partir de métricas dos runs, incidentes observados ou objetivos de produto priorizados.
 
 Cada fase termina com o perfil `full` verde e um commit próprio.

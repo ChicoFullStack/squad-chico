@@ -45,13 +45,13 @@ O primeiro comando valida o contrato estático do workflow. Os demais executam o
 
 ## Ativação no GitHub
 
-O repositório está associado a `https://github.com/ChicoFullStack/squad-chico`. O primeiro push da `main` executou os jobs `Fast quality gates` e `Full quality gates` com sucesso em 12 de agosto de 2026.
+O repositório está associado a `https://github.com/ChicoFullStack/squad-chico`. O primeiro push da `main` e a PR de ativação executaram os jobs `Fast quality gates` e `Full quality gates` com sucesso em 12 de agosto de 2026.
 
-Para concluir a ativação:
+Proteção aplicada à `main`:
 
-1. Confirmar que o workflow `CI` executa com sucesso em uma pull request de teste.
-2. Proteger a branch `main` e exigir os checks `Fast quality gates` e `Full quality gates` antes de merge.
-3. Exigir branch atualizada, resolução de conversas e aprovação de pull request quando houver outro revisor disponível.
-4. Habilitar a política de actions presas a SHA completo, quando disponível na organização.
+1. Pull request obrigatória antes do merge.
+2. Checks estritos `Fast quality gates` e `Full quality gates` obrigatórios.
+3. Branch atualizada, conversas resolvidas e histórico linear.
+4. Force-push e exclusão da branch bloqueados, inclusive para administradores.
 
 Para um projeto mantido por uma única pessoa, não exigir aprovação impossível do próprio autor; manter PR e checks obrigatórios continua oferecendo rastreabilidade e validação.
